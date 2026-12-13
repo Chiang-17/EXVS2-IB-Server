@@ -31,7 +31,8 @@ using WebUIInfinite.Client.Validator;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
-builder.RootComponents.Add<HeadOutlet>("head::after");
+// 固定浏览器页签标题为 index.html 中的 GUNDAM VS. MOBILE，避免切换页面时动态覆盖
+// builder.RootComponents.Add<HeadOutlet>("head::after");
 
 builder.Services.AddSingleton(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
 builder.Services.AddMudServices();

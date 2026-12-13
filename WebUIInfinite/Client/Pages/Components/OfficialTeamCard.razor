@@ -1,0 +1,143 @@
+@* 官方 / Snow 风格的好友搭档与团队成员卡片（对应 index-Bseh9a8o.js） *@
+
+<div>
+    <div class="ds-fx fx-va-s">
+        <div class="w20 pos-rel">
+            <img src="@($"images/mobilesuit/{PartnerMsId}_0.webp")" class="lazy item-icon-img" alt="" />
+        </div>
+        <div class="w75 ta-r mr-ss">
+            <div class="ds-fx fx-va-s fx-hz-e">
+                @if (IsGroup)
+                {
+                    <p class="status-badge fz-xs mr-ss @(IsLeader ? "unset" : "")">@(IsLeader ? "队长" : "成员")</p>
+                }
+                <p class="fz-s fw-b">@PartnerName</p>
+            </div>
+            @if (OpenPlayerLevel)
+            {
+                <div class="ds-fx fx-va-c">
+                    <div class="w65"></div>
+                    <div class="w35">
+                        <OfficialPlayerLevel PlayerLevelId="@PlayerLevel" BadgeId="@BadgeId" Class="mb-ss" />
+                    </div>
+                </div>
+            }
+            <div>
+                @if (ClassImage(SoloClassId, SoloGrade) is { } soloImg)
+                {
+                    <img src="@soloImg" class="lazy class-img mr-ss" alt="" />
+                }
+                @if (ClassImage(TeamClassId, TeamGrade) is { } teamImg)
+                {
+                    <img src="@teamImg" class="lazy class-img" alt="" />
+                }
+            </div>
+            <div class="ta-r fz-s">
+                @((PartnerWin + PartnerLose).ToString("N0"))<span class="col-sub fz-s">战</span>
+                @PartnerWin.ToString("N0")<span class="col-sub fz-s">胜</span>
+                @FormatRate(PartnerWin, PartnerWin + PartnerLose)<span class="col-sub fz-s">％</span>
+            </div>
+            @if (LastPlayedAt > 0)
+            {
+                <div class="ta-r fz-ss">
+                    <span class="col-stand">最后登录时间</span>：<span>@FormatTimestamp(LastPlayedAt)</span>
+                </div>
+            }
+        </div>
+    </div>
+
+    @if (!HideTeamSection)
+    {
+        <div class="pt-l">
+            @if (!string.IsNullOrWhiteSpace(TeamName))
+            {
+                <p class="w90 tag-name fz-s mb-ss mx-auto ta-c">@TeamName</p>
+            }
+            <div class="ta-r fz-l">
+                @((TeamWin + TeamLose).ToString("N0"))<span class="col-sub fz-s">战</span>
+                @TeamWin.ToString("N0")<span class="col-sub fz-s">胜</span>
+                @FormatRate((uint) Math.Max(0, TeamWin), (uint) Math.Max(0, TeamWin + TeamLose))<span class="col-sub fz-s">％</span>
+            </div>
+            @if (!IsGroup)
+            {
+                <div class="ds-fx fx-hz-e fx-va-b mt-ss">
+                    <p class="fz-s ml-ss">店外队伍：</p>
+                    <div class="@(OnlineTag ? "connect" : "disconnect") tag-badge tag-badge-2 fz-ss">
+                        @(OnlineTag ? "设置" : "未设置")&nbsp;&nbsp;<span class="picon-wrap"><span class="picon"></span></span>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="ta-r mt-ss">
+                    <img src="@($"images/group/TeamPoint/{GroupPointLevel(GroupTagPoint)}.webp")" class="lazy class-img" alt="" />
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public uint PartnerMsId { get; set; }
+    [Parameter] public string PartnerName { get; set; } = string.Empty;
+    [Parameter] public uint PlayerLevel { get; set; } = 1;
+    [Parameter] public uint BadgeId { get; set; }
+    [Parameter] public bool OpenPlayerLevel { get; set; } = true;
+    [Parameter] public uint SoloClassId { get; set; } = 1;
+    [Parameter] public int SoloGrade { get; set; } = 10;
+    [Parameter] public uint TeamClassId { get; set; } = 1;
+    [Parameter] public int TeamGrade { get; set; } = 10;
+    [Parameter] public uint PartnerWin { get; set; }
+    [Parameter] public uint PartnerLose { get; set; }
+    [Parameter] public ulong LastPlayedAt { get; set; }
+    [Parameter] public string TeamName { get; set; } = string.Empty;
+    [Parameter] public int TeamWin { get; set; }
+    [Parameter] public int TeamLose { get; set; }
+    [Parameter] public bool OnlineTag { get; set; }
+    [Parameter] public int GroupTagPoint { get; set; }
+    [Parameter] public bool IsGroup { get; set; }
+    [Parameter] public bool IsLeader { get; set; }
+    [Parameter] public bool HideTeamSection { get; set; }
+
+    public static string? ClassImage(uint classId, int grade)
+    {
+        if (classId == 0) return null;
+        var g = classId == 4 && grade == 0 ? 11 : grade;
+        return $"images/class/{classId}_{g}.webp";
+    }
+
+    public static string FormatRate(uint wins, uint total) =>
+        total == 0 ? "0.0" : (wins * 100.0 / total).ToString("0.0");
+
+    public static string FormatTimestamp(ulong unixSeconds)
+    {
+        if (unixSeconds == 0) return "—";
+        try
+        {
+            return DateTimeOffset.FromUnixTimeSeconds((long) unixSeconds).ToLocalTime().ToString("yyyy-MM-dd HH:mm");
+        }
+        catch
+        {
+            return "—";
+        }
+    }
+
+    public static int GroupPointLevel(int points)
+    {
+        ReadOnlySpan<(int Threshold, int Level)> tiers =
+        [
+            (70000, 32), (35000, 31), (31500, 30), (28000, 29), (24500, 28),
+            (21000, 27), (17500, 26), (16100, 25), (14700, 24), (13300, 23),
+            (11900, 22), (10500, 21), (9100, 20), (8050, 19), (7000, 18),
+            (5950, 17), (4900, 16), (3850, 15), (3150, 14), (2450, 13),
+            (1750, 12), (1400, 11), (1050, 10), (700, 9), (490, 8),
+            (350, 7), (210, 6), (140, 5), (70, 4), (35, 3), (10, 2)
+        ];
+
+        foreach (var (threshold, level) in tiers)
+        {
+            if (points >= threshold) return level;
+        }
+        return 1;
+    }
+}

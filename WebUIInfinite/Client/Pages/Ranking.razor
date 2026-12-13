@@ -1,19 +1,54 @@
 @page "/Ranking"
 
-<PageTitle>ランキング</PageTitle>
+<PageTitle>@localizer["s_ranking"]</PageTitle>
 
 <h2><p class="header-title"><span class="category-icon2 ranking"></span>@localizer["s_ranking"]</p></h2>
 
 <div class="box">
     <ul>
         <li class="item">
-            <a href="ServerPlayerLevelRanks" class="right-arrow">
-                <p class="fz-l fw-b col-stand pa-s">@localizer["server_player_level_ranks"]</p>
+            <a href="Ranking/spot" class="right-arrow">
+                <p class="fz-l fw-b col-stand pa-s">店内综合</p>
             </a>
         </li>
         <li class="item">
-            <a href="ServerMobileSuitUsages" class="right-arrow">
+            <a href="Ranking/class-match" class="right-arrow">
+                <p class="fz-l fw-b col-stand pa-s">段位战</p>
+            </a>
+        </li>
+        <li class="item">
+            <a href="Ranking/extreme" class="right-arrow">
+                <p class="fz-l fw-b col-stand pa-s">Extreme ∞</p>
+            </a>
+        </li>
+        <li class="item">
+            <a href="Ranking/group" class="right-arrow">
+                <p class="fz-l fw-b col-stand pa-s">团队</p>
+            </a>
+        </li>
+        <li class="item">
+            <a href="Ranking/ms-rate" class="right-arrow">
                 <p class="fz-l fw-b col-stand pa-s">@localizer["server_mobile_suit_usages"]</p>
+            </a>
+        </li>
+        <li class="item">
+            <a href="Ranking/ms-mastery" class="right-arrow">
+                <p class="fz-l fw-b col-stand pa-s">机体熟练度</p>
+            </a>
+        </li>
+        <li class="item">
+            <a href="Ranking/route-score" class="right-arrow">
+                <p class="fz-l fw-b col-stand pa-s">VS.路线战高分</p>
+            </a>
+        </li>
+        <li class="item">
+            <a href="Ranking/route-time" class="right-arrow">
+                <p class="fz-l fw-b col-stand pa-s">VS.路线战竞速</p>
+            </a>
+        </li>
+        <li class="item">
+            <a href="ServerPlayerLevelRanks" class="right-arrow">
+                <p class="fz-l fw-b col-stand pa-s">@localizer["server_player_level_ranks"]</p>
             </a>
         </li>
     </ul>
@@ -22,7 +57,7 @@
 <div class="box">
     <ul>
         <li class="item">
-            <a href="/" class="right-arrow">
+            <a href="/" class="left-arrow">
                 <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
             </a>
         </li>

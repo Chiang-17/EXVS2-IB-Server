@@ -11,9 +11,10 @@ public class BattleHistoryController(IMediator mediator) : BaseController<Battle
 {
     [HttpGet("get-recent-battle-histories/{accessCode}/{chipId}")]
     [Produces("application/json")]
-    public async Task<ActionResult<List<BattleHistorySummary>>> GetRecentBattleHistories(String accessCode, String chipId)
+    public async Task<ActionResult<List<BattleHistorySummary>>> GetRecentBattleHistories(String accessCode, String chipId,
+        [FromQuery] String? date)
     {
-        var response = await mediator.Send(new GetRecentBattleHistoriesCommand(accessCode, chipId));
+        var response = await mediator.Send(new GetRecentBattleHistoriesCommand(accessCode, chipId, date));
         return response;
     }
 }

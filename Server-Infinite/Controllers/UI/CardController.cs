@@ -58,6 +58,16 @@ public class CardController : BaseController<CardController>
         return response;
     }
 
+    /// <summary>机体别战绩列表，可按模式过滤（mode=classmatch / offline）。</summary>
+    [HttpGet("getMobileSuitRecords/{accessCode}")]
+    [Produces("application/json")]
+    public async Task<ActionResult<List<MobileSuitBattleRecord>>> GetMobileSuitRecords(String accessCode,
+        [FromQuery] String? mode)
+    {
+        var response = await _mediator.Send(new GetMobileSuitRecordsCommand(accessCode, mode));
+        return response;
+    }
+
     [HttpPost("authorize")]
     [Produces("application/json")]
     public async Task<ActionResult<BasicResponse>> Authorize([FromBody] CardAuthorizationRequest request)

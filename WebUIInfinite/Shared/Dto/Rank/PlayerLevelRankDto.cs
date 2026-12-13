@@ -10,4 +10,5 @@ public class PlayerLevelRankDto
     public uint PlayerExp { get; set; } = 0;
     public uint TotalWin { get; set; } = 0;
     public uint TotalLose { get; set; } = 0;
+    public uint FavouriteMsId { get; set; } = 0;
 }

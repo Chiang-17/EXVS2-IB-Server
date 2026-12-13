@@ -1,0 +1,104 @@
+@page "/Group/Create"
+@using WebUIInfinite.Client.Models
+@using WebUIInfinite.Shared.Dto.Response
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+
+<PageTitle>@localizer["group_create_title"]</PageTitle>
+
+<h2><p class="header-title"><span class="category-icon friend"></span>@localizer["group_create_title"]</p></h2>
+
+@if (_message is not null)
+{
+    <div class="box"><ul><li class="item pa-m">@_message</li></ul></div>
+}
+
+<div class="box">
+    <h3><p class="col-stand fw-b">@localizer["group_create_title"]</p></h3>
+    <ul>
+        <li class="item pa-m">
+            <p class="fz-s mb-m">@localizer["group_name_rule"]</p>
+            <input type="text" class="input-txt mb-m" maxlength="12"
+                   placeholder="@localizer["group_name_placeholder"]" @bind="_name" @bind:event="oninput" />
+            <input type="text" class="input-txt mb-m" maxlength="200"
+                   placeholder="@localizer["group_desc_placeholder"]" @bind="_description" />
+            <div class="mb-l">
+                <label class="snow-switch">
+                    <input type="checkbox" @bind="_recruiting" />
+                    <span class="snow-switch-slider"></span>
+                    <span class="fz-s">公开招募：@(_recruiting ? "ON（对外可见）" : "OFF（仅限邀请码）")</span>
+                </label>
+            </div>
+            <button type="button"
+                    class="btn-base w100 @(string.IsNullOrWhiteSpace(_name) ? "disabled" : "")"
+                    disabled="@(string.IsNullOrWhiteSpace(_name))"
+                    @onclick="CreateAsync">@localizer["group_create_button"]</button>
+        </li>
+    </ul>
+</div>
+
+<div class="box">
+    <ul>
+        <li class="item">
+            <a href="Social/team" class="left-arrow">
+                <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
+            </a>
+        </li>
+    </ul>
+</div>
+
+@code {
+    private string _accessCode = string.Empty;
+    private string _chipId = string.Empty;
+    private string _name = string.Empty;
+    private string _description = string.Empty;
+    private bool _recruiting = true;
+    private string? _message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _accessCode = await JS.InvokeAsync<string>("accessCode.get");
+        if (string.IsNullOrEmpty(_accessCode)) return;
+
+        var card = await Http.GetFromJsonAsync<BareboneCardProfile>($"ui/card/getBy/{_accessCode}");
+        _chipId = card?.ChipId ?? string.Empty;
+    }
+
+    private async Task CreateAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_name)) return;
+        _message = null;
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync("ui/portal/group/create", new
+            {
+                AccessCode = _accessCode,
+                ChipId = _chipId,
+                GroupName = _name,
+                Description = _description,
+                EmblemBaseId = 0u,
+                EmblemPartsId = 0u,
+                EmblemEffectId = 0u,
+                PlateId = 1u,
+                Recruiting = _recruiting
+            });
+
+            var result = await response.Content.ReadFromJsonAsync<PortalResult<PortalGroupView>>();
+
+            if (result is { Success: true })
+            {
+                Nav.NavigateTo("Social/team");
+            }
+            else
+            {
+                _message = result?.Message;
+            }
+        }
+        catch (Exception e)
+        {
+            _message = e.Message;
+        }
+    }
+}

@@ -1,0 +1,144 @@
+@using WebUIInfinite.Client.Models
+@using WebUIInfinite.Shared.Dto.Response
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+@* 玩家设置 → 回放设置（对应官方回放画面的显示选项） *@
+<div class="box">
+    <h3><p class="col-stand fw-b">@localizer["replay_config_title"]</p></h3>
+    <ul>
+        <li class="item pa-m">
+            <h4 class="ds-b w50 mx-auto mb-m sub-caption fz-s">@localizer["replay_config_view1"]</h4>
+            <div class="select-box">
+                <select @bind="View1">
+                    <option value="0">@localizer["replay_view_player"]</option>
+                    <option value="1">@localizer["replay_view_teammate"]</option>
+                    <option value="2">@localizer["replay_view_enemy1"]</option>
+                    <option value="3">@localizer["replay_view_enemy2"]</option>
+                </select>
+            </div>
+        </li>
+
+        <li class="item pa-m">
+            <h4 class="ds-b w50 mx-auto mb-m sub-caption fz-s">@localizer["replay_config_view2"]</h4>
+            <div class="select-box">
+                <select @bind="View2Player">
+                    <option value="0">@localizer["replay_view2_a1"]</option>
+                    <option value="1">@localizer["replay_view2_a2"]</option>
+                    <option value="2">@localizer["replay_view2_b1"]</option>
+                    <option value="3">@localizer["replay_view2_b2"]</option>
+                </select>
+            </div>
+        </li>
+
+        <li class="item pa-m">
+            <h4 class="ds-b w50 mx-auto mb-m sub-caption fz-s">@localizer["replay_config_timeline"]</h4>
+            <div class="select-box">
+                <select @bind="Timeline">
+                    <option value="0">@localizer["replay_hide"]</option>
+                    <option value="1">@localizer["replay_show"]</option>
+                </select>
+            </div>
+        </li>
+
+        <li class="item pa-m">
+            <h4 class="ds-b w50 mx-auto mb-m sub-caption fz-s">@localizer["replay_config_bgm"]</h4>
+            <div class="select-box">
+                <select @bind="UseCustomizeBgmFlag">
+                    <option value="0">@localizer["replay_unused"]</option>
+                    <option value="1">@localizer["replay_used"]</option>
+                </select>
+            </div>
+        </li>
+
+        <li class="item pa-m">
+            <h4 class="ds-b w50 mx-auto mb-m sub-caption fz-s">@localizer["replay_config_hide_name"]</h4>
+            <div class="select-box">
+                <select @bind="HideName">
+                    <option value="0">@localizer["replay_do_not_hide"]</option>
+                    <option value="1">@localizer["replay_hide"]</option>
+                </select>
+            </div>
+        </li>
+
+        <li class="item pa-m">
+            <button type="button" class="btn-base w100" @onclick="SaveAsync">@localizer["s_save"]</button>
+        </li>
+    </ul>
+</div>
+
+
+
+@code {
+    [Parameter]
+    public string ChipId { get; set; } = string.Empty;
+
+    private string _accessCode = string.Empty;
+
+    private string? _message;
+
+    private uint View1 { get; set; }
+
+    private uint View2Player { get; set; }
+
+    private uint UseCustomizeBgmFlag { get; set; }
+
+    private uint Timeline { get; set; } = 1;
+
+    private uint HideName { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _accessCode = await JS.InvokeAsync<string>("accessCode.get");
+
+        if (string.IsNullOrEmpty(_accessCode) || string.IsNullOrEmpty(ChipId))
+        {
+            return;
+        }
+
+        try
+        {
+            var result = await Http.GetFromJsonAsync<PortalResult<ReplayConfigView>>(
+                $"ui/portal/replay-config/{Uri.EscapeDataString(_accessCode)}/{Uri.EscapeDataString(ChipId)}");
+
+            if (result?.Data is { } data)
+            {
+                View1 = data.View1;
+                View2Player = data.View2Player;
+                UseCustomizeBgmFlag = data.UseCustomizeBgmFlag;
+                Timeline = data.Timeline;
+                HideName = data.HideName;
+            }
+        }
+        catch (Exception e)
+        {
+            _message = e.Message;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        _message = null;
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync("ui/portal/replay-config", new
+            {
+                AccessCode = _accessCode,
+                ChipId,
+                View1,
+                View2Player,
+                UseCustomizeBgmFlag,
+                Timeline,
+                HideName
+            });
+
+            var result = await response.Content.ReadFromJsonAsync<PortalResult<ReplayConfigView>>();
+            _message = result is { Success: true } ? localizer["replay_config_saved"] : localizer["replay_config_save_failed"];
+        }
+        catch (Exception e)
+        {
+            _message = e.Message;
+        }
+    }
+}

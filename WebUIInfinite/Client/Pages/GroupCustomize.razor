@@ -1,0 +1,352 @@
+@page "/Group/Customize"
+@using WebUIInfinite.Client.Models
+@using WebUIInfinite.Client.Pages.Components
+@using WebUIInfinite.Shared.Dto.Response
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject ISnackbar Snackbar
+
+<PageTitle>@localizer["group_customize_title"]</PageTitle>
+
+<h2><p class="header-title"><span class="category-icon friend"></span>@localizer["s_friend_group"]</p></h2>
+
+@if (_loading)
+{
+    <div class="box"><h3><p>Loading...</p></h3><ul><li class="item pa-m">...</li></ul></div>
+}
+else if (_group is null)
+{
+    <div class="box"><ul><li class="item pa-m">@(_message ?? localizer["team_not_joined"])</li></ul></div>
+}
+else
+{
+    <div class="box">
+        <h3><p class="col-stand fw-b">@localizer["group_customize_title"]</p></h3>
+        <ul>
+            <li class="item pa-m">
+                <div class="group-tag-area">
+                    <div class="group-tag-bg-wrap">
+                        <img src="images/group/Plate/1.webp" class="group-tag-bg" alt="" />
+                    </div>
+                    <div class="group-tag-wrap">
+                        <div class="group-tag-lv">
+                            <img src="@($"images/group/TeamPoint/{OfficialTeamCard.GroupPointLevel(_group.TotalGroupTagPoint)}.webp")" alt="" />
+                        </div>
+                        <div class="group-tag-emb-wrap">
+                            @if (_emblemBase > 0)
+                            {
+                                <div class="tag-emb-bg"><img src="@($"images/group/background/{_emblemBase}.webp")" alt="" /></div>
+                            }
+                            @if (_emblemParts > 0)
+                            {
+                                <div class="tag-emb-img"><img src="@($"images/group/Parts/{_emblemParts}.webp")" alt="" /></div>
+                            }
+                            @if (_emblemEffect > 0)
+                            {
+                                <div class="tag-emb-ef"><img src="@($"images/group/Effect/{_emblemEffect}.webp")" alt="" /></div>
+                            }
+                        </div>
+                        <div class="group-tag-name-wrap">
+                            <p class="group-name">@_name</p>
+                            <p class="group-tag-nm"></p>
+                        </div>
+                    </div>
+                </div>
+            </li>
+            <li class="item pa-m">
+                <div class="ds-fx fx-va-c">
+                    <div class="w50 mr-ss">
+                        <button type="button"
+                                class="btn-base w100 @(_recruiting ? "" : "denial")"
+                                @onclick="() => _recruiting = !_recruiting">
+                            公开招募：@(_recruiting ? "ON" : "OFF")
+                        </button>
+                    </div>
+                    <div class="w50 ml-ss">
+                        <button type="button"
+                                class="btn-base w100 @(!IsDirty ? "disabled" : "")"
+                                disabled="@(!IsDirty)"
+                                @onclick="SaveAsync">@localizer["s_save"]</button>
+                    </div>
+                </div>
+            </li>
+            <li class="item pa-m">
+                <div class="ds-fx">
+                    <button type="button"
+                            class="btn-base mr-ss denial @(!IsDirty ? "disabled" : "")"
+                            disabled="@(!IsDirty)"
+                            @onclick="UndoChanges">撤销</button>
+                    <button type="button"
+                            class="btn-base ml-ss denial @(IsEmblemEmpty ? "disabled" : "")"
+                            disabled="@IsEmblemEmpty"
+                            @onclick="ResetEmblemAsync">重置</button>
+                </div>
+            </li>
+        </ul>
+    </div>
+
+    <div class="box">
+        <ul>
+            <li class="item pa-m">
+                <div class="segment-box">
+                    <label class="tab_label @(_tab == 0 ? "active" : "")" @onclick="() => SelectTab(0)"><span class="label">名称</span></label>
+                    <label class="tab_label @(_tab == 1 ? "active" : "")" @onclick="() => SelectTab(1)"><span class="label">背景</span></label>
+                    <label class="tab_label @(_tab == 2 ? "active" : "")" @onclick="() => SelectTab(2)"><span class="label">图标</span></label>
+                    <label class="tab_label @(_tab == 3 ? "active" : "")" @onclick="() => SelectTab(3)"><span class="label">特效</span></label>
+                </div>
+            </li>
+
+            @if (_tab == 0)
+            {
+                <li class="item pa-m">
+                    <h4 class="ds-b w50 mx-auto sub-caption fz-s mb-m">团队名称</h4>
+                    <input type="text"
+                           class="input-txt mb-m"
+                           maxlength="12"
+                           placeholder="@localizer["group_name_placeholder"]"
+                           @bind="_name"
+                           @bind:event="oninput" />
+                    <p class="fz-s mb-l">@localizer["group_name_rule"]</p>
+
+                    <h4 class="ds-b w50 mx-auto sub-caption fz-s mb-m">团队简介</h4>
+                    <input type="text"
+                           class="input-txt"
+                           maxlength="200"
+                           placeholder="@localizer["group_desc_placeholder"]"
+                           @bind="_description"
+                           @bind:event="oninput" />
+                </li>
+            }
+            else
+            {
+                var currentList = GetCurrentAssetList();
+                var folder = GetCurrentAssetFolder();
+                var selectedId = GetCurrentSelectedAssetId();
+                var totalPages = Math.Max(1, (int) Math.Ceiling(currentList.Count / (double) AssetPageSize));
+                var currentPage = Math.Clamp(_assetPage, 1, totalPages);
+                var pageItems = currentList.Skip((currentPage - 1) * AssetPageSize).Take(AssetPageSize).ToList();
+                const int window = 5;
+                var startPage = Math.Max(1, Math.Min(currentPage - 2, totalPages - window + 1));
+                var endPage = Math.Min(totalPages, startPage + window - 1);
+
+                @foreach (var asset in pageItems)
+                {
+                    var itemId = asset.Id;
+                    <li class="item pa-m">
+                        <div class="ds-fx fx-va-c fx-hz-s">
+                            <img class="w20 lazy tag-emb"
+                                 src="@(itemId > 0 ? $"images/group/{folder}/{itemId}.webp" : "images/route/0.webp")"
+                                 alt="@asset.Name" />
+                            <p class="w65 fz-s mx-ss">@asset.Name</p>
+                            <button type="button"
+                                    class="btn-base w15 @(selectedId == itemId ? "disabled" : "")"
+                                    disabled="@(selectedId == itemId)"
+                                    @onclick="() => SelectAsset(itemId)">选择</button>
+                        </div>
+                    </li>
+                }
+
+                @if (totalPages > 1)
+                {
+                    <li class="item pt-m pb-s">
+                        <div class="block control" style="width:100%;">
+                            <div class="page-send">
+                                <ul class="clearfix">
+                                    <li><a href="" @onclick:preventDefault="true" class="@(currentPage <= 1 ? "disabled" : "")" @onclick="() => GoToAssetPage(1)">&lt;&lt;</a></li>
+                                    <li><a href="" @onclick:preventDefault="true" class="@(currentPage <= 1 ? "disabled" : "")" @onclick="() => GoToAssetPage(currentPage - 1)">&lt;</a></li>
+                                    @for (var p = startPage; p <= endPage; p++)
+                                    {
+                                        var pageNum = p;
+                                        <li><a href="" @onclick:preventDefault="true" class="@(pageNum == currentPage ? "active" : "")" @onclick="() => GoToAssetPage(pageNum)">@pageNum</a></li>
+                                    }
+                                    <li><a href="" @onclick:preventDefault="true" class="@(currentPage >= totalPages ? "disabled" : "")" @onclick="() => GoToAssetPage(currentPage + 1)">&gt;</a></li>
+                                    <li><a href="" @onclick:preventDefault="true" class="@(currentPage >= totalPages ? "disabled" : "")" @onclick="() => GoToAssetPage(totalPages)">&gt;&gt;</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </li>
+                }
+            }
+        </ul>
+    </div>
+}
+
+<div class="box">
+    <ul>
+        <li class="item">
+            <a href="Social/team" class="left-arrow">
+                <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
+            </a>
+        </li>
+    </ul>
+</div>
+
+@code {
+    private const int AssetPageSize = 20;
+    private bool _loading = true;
+    private int _tab = 0;
+    private int _assetPage = 1;
+    private PortalGroupView? _group;
+    private PortalGroupAssetsView _assets = new();
+    private string _accessCode = string.Empty;
+    private string _chipId = string.Empty;
+    private string? _message;
+
+    private string _name = string.Empty;
+    private string _description = string.Empty;
+    private uint _emblemBase;
+    private uint _emblemParts;
+    private uint _emblemEffect;
+    private bool _recruiting = true;
+
+    private bool IsDirty => _group is not null && (
+        _name != _group.Name ||
+        _description != _group.Description ||
+        _emblemBase != _group.EmblemBaseId ||
+        _emblemParts != _group.EmblemPartsId ||
+        _emblemEffect != _group.EmblemEffectId ||
+        _recruiting != _group.Recruiting);
+
+    private bool IsEmblemEmpty => _emblemBase == 0 && _emblemParts == 0 && _emblemEffect == 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _accessCode = await JS.InvokeAsync<string>("accessCode.get");
+        if (string.IsNullOrEmpty(_accessCode))
+        {
+            _loading = false;
+            return;
+        }
+
+        var card = await Http.GetFromJsonAsync<BareboneCardProfile>($"ui/card/getBy/{_accessCode}");
+        _chipId = card?.ChipId ?? string.Empty;
+        if (string.IsNullOrEmpty(_chipId))
+        {
+            _loading = false;
+            return;
+        }
+
+        try
+        {
+            var assetsRes = await Http.GetFromJsonAsync<PortalResult<PortalGroupAssetsView>>("ui/portal/group/assets");
+            _assets = assetsRes?.Data ?? new();
+
+            _group = (await Http.GetFromJsonAsync<PortalResult<PortalGroupView>>(
+                $"ui/portal/group/mine/{Uri.EscapeDataString(_accessCode)}/{Uri.EscapeDataString(_chipId)}"))?.Data;
+        }
+        catch (Exception e)
+        {
+            _message = e.Message;
+        }
+
+        if (_group is not null)
+        {
+            UndoChanges();
+        }
+
+        _loading = false;
+    }
+
+    private void SelectTab(int tab)
+    {
+        _tab = tab;
+        _assetPage = 1;
+    }
+
+    private void GoToAssetPage(int page) => _assetPage = Math.Max(1, page);
+
+    private List<PortalGroupAssetItem> GetCurrentAssetList() => _tab switch
+    {
+        1 => _assets.Bases,
+        2 => _assets.Parts,
+        3 => _assets.Effects,
+        _ => new List<PortalGroupAssetItem>()
+    };
+
+    private string GetCurrentAssetFolder() => _tab switch
+    {
+        1 => "background",
+        2 => "Parts",
+        3 => "Effect",
+        _ => "background"
+    };
+
+    private uint GetCurrentSelectedAssetId() => _tab switch
+    {
+        1 => _emblemBase,
+        2 => _emblemParts,
+        3 => _emblemEffect,
+        _ => 0u
+    };
+
+    private void SelectAsset(uint itemId)
+    {
+        switch (_tab)
+        {
+            case 1: _emblemBase = itemId; break;
+            case 2: _emblemParts = itemId; break;
+            case 3: _emblemEffect = itemId; break;
+        }
+    }
+
+    private void UndoChanges()
+    {
+        if (_group is null) return;
+        _name = _group.Name;
+        _description = _group.Description;
+        _emblemBase = _group.EmblemBaseId;
+        _emblemParts = _group.EmblemPartsId;
+        _emblemEffect = _group.EmblemEffectId;
+        _recruiting = _group.Recruiting;
+    }
+
+    private async Task ResetEmblemAsync()
+    {
+        _emblemBase = 0;
+        _emblemParts = 0;
+        _emblemEffect = 0;
+        await SaveAsync();
+    }
+
+    private async Task SaveAsync()
+    {
+        try
+        {
+            var response = await Http.PostAsJsonAsync("ui/portal/group/update", new
+            {
+                AccessCode = _accessCode,
+                ChipId = _chipId,
+                GroupName = _name,
+                Description = _description,
+                EmblemBaseId = _emblemBase,
+                EmblemPartsId = _emblemParts,
+                EmblemEffectId = _emblemEffect,
+                PlateId = 1u,
+                Recruiting = _recruiting
+            });
+
+            var result = await response.Content.ReadFromJsonAsync<PortalResult<object>>();
+            if (result is { Success: true })
+            {
+                Snackbar.Add(result.Message ?? "保存成功", Severity.Success);
+                if (_group is not null)
+                {
+                    _group.Name = _name.Trim();
+                    _group.Description = _description.Trim();
+                    _group.EmblemBaseId = _emblemBase;
+                    _group.EmblemPartsId = _emblemParts;
+                    _group.EmblemEffectId = _emblemEffect;
+                    _group.Recruiting = _recruiting;
+                }
+            }
+            else
+            {
+                Snackbar.Add(result?.Message ?? "保存失败", Severity.Warning);
+            }
+        }
+        catch (Exception e)
+        {
+            Snackbar.Add(e.Message, Severity.Error);
+        }
+    }
+}

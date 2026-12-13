@@ -1,13 +1,13 @@
 @page "/Records"
 @using WebUIInfinite.Client.Models
+@using WebUIInfinite.Shared.Dto.History
 @using WebUIInfinite.Shared.Dto.Response
 @inject HttpClient Http
 @inject IJSRuntime JS
 @inject NavigationManager Nav
 
-<PageTitle>对局记录</PageTitle>
-
-<h2><p class="header-title"><span class="category-icon result"></span>对局记录</p></h2>
+@* mode=classmatch 显示排位对战履历，mode=offline 显示店内战记录，不带参数时显示全部对战履历 *@
+<PageTitle>@Title</PageTitle>
 
 @if (_loading)
 {
@@ -17,61 +17,73 @@ else if (_error is not null)
 {
     <div class="box"><h3><p>Error</p></h3><ul><li class="item pa-m">@_error</li></ul></div>
 }
-else if (_days.Count == 0)
-{
-    <div class="box"><h3><p>@_userName</p></h3><ul><li class="item pa-m">还没有对局记录。</li></ul></div>
-}
 else
 {
+    <h2><p class="header-title"><span class="category-icon result"></span>@localizer["s_results"]</p></h2>
+
     @if (_selectedDate is null)
     {
-        <div class="box">
-            <h3><p class="col-stand fw-b">按日汇总</p></h3>
-            <ul class="record-day-list">
-                @foreach (var day in _days)
+        <div class="box ta-c">
+            <h3><p class="col-stand fw-b">@Title</p></h3>
+            <ul>
+                @if (_days.Count == 0)
+                {
+                    <li class="item pa-m">
+                        <p>@localizer["results_no_history"]</p>
+                    </li>
+                }
+                @foreach (var day in DayPageItems)
                 {
                     <li class="item">
                         <a href="javascript:void(0)" class="right-arrow" @onclick="() => OpenDayAsync(day.Date)">
-                            <p class="datetime fz-xs">@day.Date</p>
-                            <p>
-                                <span class="record-win">@day.Wins 胜</span>
-                                <span class="fz-xs"> / </span>
-                                <span class="record-lose">@day.Loses 负</span>
-                                <span class="fz-xs"> · 共 @day.Battles 场</span>
+                            <p class="datetime fz-xs">@DateText(day.Date)</p>
+                            <p class="fz-l fw-b">
+                                <span class="mr-s">@day.Battles<span class="fz-s fw-n col-sub">@localizer["battle_records_unit_battle"]</span></span>
+                                <span class="mr-s">@day.Wins<span class="fz-s fw-n col-sub">@localizer["battle_records_unit_win"]</span></span>
+                                <span>@WinRate(day)<span class="fz-s fw-n col-sub">@localizer["battle_records_unit_rate"]</span></span>
                             </p>
                         </a>
                     </li>
                 }
+            </ul>
+            <WebUIInfinite.Client.Pages.Components.SnowPager
+                Page="_dayPage" PageCount="DayPageCount" PageChanged="OnDayPageChanged" />
+        </div>
+
+        <div class="box">
+            <ul>
+                <li class="item">
+                    <a href="Cards/ViewDetail/@_chipId" class="left-arrow">
+                        <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
+                    </a>
+                </li>
             </ul>
         </div>
     }
     else
     {
         <div class="box">
-            <h3><p class="col-stand fw-b">@_selectedDate 的对局</p></h3>
-            <ul class="record-battle-list">
-                @if (_dayBattles.Count == 0)
-                {
-                    <li class="item pa-m">这一天没有对局。</li>
-                }
-                @foreach (var battle in _dayBattles)
-                {
-                    <li class="item">
-                        <a href="Records/Battle/@battle.BattleHistoryId" class="right-arrow">
-                            <div class="record-battle-row">
-                                <span class="fz-xs">@TimeText(battle.PlayedAt)</span>
-                                <span class="@(battle.IsWin ? "record-win" : "record-lose")">@(battle.IsWin ? "WIN" : "LOSE")</span>
-                                <span class="fz-xs">@ModeLabel(battle.BattleMode)</span>
-                                <span class="fz-xs">得分 @battle.Score.ToString("N0")</span>
-                                <span class="fz-xs">@Duration(battle.ElapsedSeconds)</span>
-                            </div>
-                        </a>
-                    </li>
-                }
+            <h3><p class="col-stand fw-b">@localizer["results_day_record_title", Title, DateText(_selectedDate)]</p></h3>
+            <ul>
+                <li class="item pa-m">
+                    @if (_daySummaries.Count == 0)
+                    {
+                        <p class="official-stat-note">@localizer["results_no_history"]</p>
+                    }
+                    else
+                    {
+                        <WebUIInfinite.Client.Pages.Components.View.BattleRecordCards
+                            BattleHistorySummaries="_daySummaries"
+                            Mode="@FilterMode"
+                            Day="@_selectedDate" />
+                    }
+                </li>
+                <li class="item">
+                    <a href="javascript:void(0)" class="left-arrow" @onclick="BackToDays">
+                        <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
+                    </a>
+                </li>
             </ul>
-            <div class="px-l py-s">
-                <button class="btn-base thin" @onclick="BackToDays">返回按日汇总</button>
-            </div>
         </div>
     }
 }
@@ -85,13 +97,39 @@ else
 
     private string _chipId = string.Empty;
 
-    private string _userName = string.Empty;
-
     private List<BattleDayView> _days = new();
 
-    private List<BattleDayItemView> _dayBattles = new();
+    private List<BattleHistorySummary> _daySummaries = new();
 
     private string? _selectedDate;
+
+    private const int DayPageSize = 20;
+
+    private int _dayPage = 1;
+
+    private int DayPageCount => Math.Max(1, (int) Math.Ceiling(_days.Count / (double) DayPageSize));
+
+    private IEnumerable<BattleDayView> DayPageItems =>
+        _days.Skip((_dayPage - 1) * DayPageSize).Take(DayPageSize);
+
+    [SupplyParameterFromQuery(Name = "mode")]
+    public string? Mode { get; set; }
+
+    /// <summary>从单场详情返回时带的日期，进入页面后直接打开当天。</summary>
+    [SupplyParameterFromQuery(Name = "day")]
+    public string? Day { get; set; }
+
+    private string? FilterMode => string.IsNullOrWhiteSpace(Mode) ? null : Mode.Trim().ToLowerInvariant();
+
+    private string Title => FilterMode switch
+    {
+        "classmatch" => localizer["results_classmatch_battle_history"],
+        "offline" => localizer["results_offline_history"],
+        _ => localizer["results_battle_history"]
+    };
+
+    /// <summary>给 portal 接口用的 mode 查询串（null 表示不过滤）。</summary>
+    private string ModeQuery => FilterMode is null ? string.Empty : "?mode=" + Uri.EscapeDataString(FilterMode);
 
     protected override async Task OnInitializedAsync()
     {
@@ -100,7 +138,7 @@ else
         if (string.IsNullOrEmpty(_accessCode))
         {
             _loading = false;
-            _error = "请先登录卡片。";
+            Nav.NavigateTo("SingularCardLogin");
             return;
         }
 
@@ -116,12 +154,16 @@ else
             }
 
             _chipId = card.ChipId;
-            _userName = card.UserName;
 
             var result = await Http.GetFromJsonAsync<PortalResult<List<BattleDayView>>>(
-                $"ui/portal/battle/days/{Uri.EscapeDataString(_accessCode)}/{Uri.EscapeDataString(_chipId)}");
+                $"ui/portal/battle/days/{Uri.EscapeDataString(_accessCode)}/{Uri.EscapeDataString(_chipId)}{ModeQuery}");
 
             _days = result?.Data ?? new List<BattleDayView>();
+
+            if (!string.IsNullOrWhiteSpace(Day))
+            {
+                await OpenDayAsync(Day);
+            }
         }
         catch (Exception e)
         {
@@ -131,14 +173,24 @@ else
         _loading = false;
     }
 
+    /// <summary>当天全部对局（带机体/玩家信息，渲染成 Snow 风格的对战卡片）。</summary>
     private async Task OpenDayAsync(string date)
     {
         try
         {
-            var result = await Http.GetFromJsonAsync<PortalResult<List<BattleDayItemView>>>(
-                $"ui/portal/battle/day/{Uri.EscapeDataString(_accessCode)}/{Uri.EscapeDataString(_chipId)}/{date}");
+            var summaries = await Http.GetFromJsonAsync<List<BattleHistorySummary>>(
+                                $"ui/battle-history/get-recent-battle-histories/{Uri.EscapeDataString(_accessCode)}/{Uri.EscapeDataString(_chipId)}?date={Uri.EscapeDataString(date)}")
+                            ?? new List<BattleHistorySummary>();
 
-            _dayBattles = result?.Data ?? new List<BattleDayItemView>();
+            _daySummaries = FilterMode switch
+            {
+                "classmatch" => summaries
+                    .Where(x => x.BattleMode.StartsWith("ClassMatch", StringComparison.OrdinalIgnoreCase)).ToList(),
+                "offline" => summaries
+                    .Where(x => x.BattleMode.StartsWith("Offline", StringComparison.OrdinalIgnoreCase)).ToList(),
+                _ => summaries
+            };
+
             _selectedDate = date;
         }
         catch (Exception e)
@@ -150,25 +202,13 @@ else
     private void BackToDays()
     {
         _selectedDate = null;
-        _dayBattles.Clear();
+        _daySummaries.Clear();
     }
 
-    private static string TimeText(ulong unix) =>
-        DateTimeOffset.FromUnixTimeSeconds((long) unix).ToLocalTime().ToString("HH:mm");
+    private void OnDayPageChanged(int page) => _dayPage = page;
 
-    private static string Duration(uint seconds) =>
-        $"{seconds / 60}:{seconds % 60:00}";
+    private static string DateText(string date) => date.Replace('-', '/');
 
-    private static string ModeLabel(string mode) => mode switch
-    {
-        "OfflineSolo" => "单人",
-        "OfflineTeam" => "组队",
-        "ClassMatchSolo" => "排位单人",
-        "ClassMatchTeam" => "排位组队",
-        "FesSolo" => "庆典单人",
-        "FesTeam" => "庆典组队",
-        "FreeSolo" => "自由单人",
-        "FreeTeam" => "自由组队",
-        _ => mode
-    };
+    private static string WinRate(BattleDayView day) =>
+        day.Battles == 0 ? "0.0" : (100d * day.Wins / day.Battles).ToString("0.0");
 }

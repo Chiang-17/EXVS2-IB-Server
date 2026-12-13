@@ -28,26 +28,67 @@ else
 
     <h2><p class="header-title"><span class="category-icon result"></span>@localizer["s_results"]</p></h2>
 
-    <div class="box">
+    <!-- 総合戦績 -->
+    <div class="box ta-c">
+        <h3><p class="col-stand fw-b">@localizer["battle_records_overall_title"]</p></h3>
         <ul>
             <li class="item">
                 <a href="Cards/ViewDetail/@ChipId/overall" class="right-arrow">
                     <p class="fz-l fw-b col-stand pa-s">@localizer["battle_records_tab_overall"]</p>
                 </a>
             </li>
+        </ul>
+    </div>
+
+    <!-- 排位 -->
+    <div class="box ta-c">
+        <h3><p class="col-stand fw-b">@localizer["results_section_classmatch"]</p></h3>
+        <ul>
             <li class="item">
                 <a href="Cards/ViewDetail/@ChipId/classmatch" class="right-arrow">
-                    <p class="fz-l fw-b col-stand pa-s">@localizer["battle_records_tab_classmatch"]</p>
+                    <p class="fz-l fw-b col-stand pa-s">@localizer["battle_records_tab_overall"]</p>
                 </a>
             </li>
+            <li class="item">
+                <a href="Cards/ViewDetail/@ChipId/ms?mode=classmatch" class="right-arrow">
+                    <p class="fz-l fw-b col-stand pa-s">@localizer["battle_records_tab_mobile_suit"]</p>
+                </a>
+            </li>
+            <li class="item">
+                <a href="Records/ClassMatch" class="right-arrow">
+                    <p class="fz-l fw-b col-stand pa-s">@localizer["results_classmatch_history"]</p>
+                </a>
+            </li>
+        </ul>
+    </div>
+
+    <!-- 其他 -->
+    <div class="box ta-c">
+        <h3><p class="col-stand fw-b">@localizer["results_other_section"]</p></h3>
+        <ul>
             <li class="item">
                 <a href="Cards/ViewDetail/@ChipId/offline" class="right-arrow">
-                    <p class="fz-l fw-b col-stand pa-s">@localizer["battle_records_tab_offline"]</p>
+                    <p class="fz-l fw-b col-stand pa-s">@localizer["results_offline_stats"]</p>
                 </a>
             </li>
             <li class="item">
-                <a href="Cards/ViewDetail/@ChipId/ms" class="right-arrow">
+                <a href="Cards/ViewDetail/@ChipId/ms?mode=offline" class="right-arrow">
                     <p class="fz-l fw-b col-stand pa-s">@localizer["battle_records_tab_mobile_suit"]</p>
+                </a>
+            </li>
+            <li class="item">
+                <a href="Records?mode=offline" class="right-arrow">
+                    <p class="fz-l fw-b col-stand pa-s">@localizer["results_offline_history"]</p>
+                </a>
+            </li>
+            <li class="item">
+                <a href="Records/Route" class="right-arrow">
+                    <p class="fz-l fw-b col-stand pa-s">@localizer["results_route_battle"]</p>
+                </a>
+            </li>
+            <li class="item">
+                <a href="Records/Practice" class="right-arrow">
+                    <p class="fz-l fw-b col-stand pa-s">@localizer["results_practice_course"]</p>
                 </a>
             </li>
         </ul>
@@ -56,7 +97,7 @@ else
     <div class="box">
         <ul>
             <li class="item">
-                <a href="/" class="right-arrow">
+                <a href="/" class="left-arrow">
                     <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
                 </a>
             </li>

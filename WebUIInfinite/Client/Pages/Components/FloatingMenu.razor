@@ -1,0 +1,45 @@
+@using WebUIInfinite.Client.Pages.Components
+@implements IDisposable
+@inject NavigationManager Nav
+
+@* 官方风格的悬浮菜单：右下角固定按钮 + 全屏弹层菜单（4 列 128×52 图块） *@
+<div class="floating-menu-root">
+    <button type="button" class="floating-menu-toggle" aria-label="menu" @onclick="Open">
+        <span class="floating-menu-toggle-icon"></span>
+    </button>
+
+    @if (_open)
+    {
+        <div class="floating-menu-overlay" @onclick="Close">
+            <div class="floating-menu-panel" @onclick:stopPropagation="true">
+                <button type="button" class="floating-menu-close" aria-label="close" @onclick="Close">×</button>
+                <MenuGrid Variant="overlay" OnItemClick="Close" />
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private bool _open;
+
+    protected override void OnInitialized()
+    {
+        Nav.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        if (!_open) return;
+        _open = false;
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void Open() => _open = true;
+
+    private void Close() => _open = false;
+
+    public void Dispose()
+    {
+        Nav.LocationChanged -= OnLocationChanged;
+    }
+}

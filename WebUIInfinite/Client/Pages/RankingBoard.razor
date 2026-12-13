@@ -1,0 +1,707 @@
+@page "/Ranking/{Kind}"
+@using WebUIInfinite.Client.Models
+@using WebUIInfinite.Client.Pages.Components
+@using WebUIInfinite.Client.Services.MS
+@using WebUIInfinite.Client.Services.Name
+@using WebUIInfinite.Shared.Dto.Common
+@using WebUIInfinite.Shared.Dto.Response
+@using WebUIOVer.Shared.Dto.Common
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject IMobileSuitDataService MobileSuitDataService
+@inject INameService NameService
+@inject ISnackbar Snackbar
+
+<PageTitle>@PageTitleText</PageTitle>
+
+<h2><p class="header-title"><span class="category-icon2 ranking"></span>@PageTitleText</p></h2>
+
+@* 顶部筛选控制区（按榜单类型显示页签 / COST / 周期 / 机体下拉） *@
+@if (SupportsSideTabs || SupportsCostFilter || SupportsPeriodFilter || Kind == "ms-mastery")
+{
+    <div class="box">
+        <ul>
+            @if (SupportsSideTabs)
+            {
+                <li class="item pa-m">
+                    <div class="segment-box">
+                        <label class="tab_label @(_side == "solo" ? "active" : "")" @onclick='() => ChangeSideAsync("solo")'>
+                            <span class="label">单人</span>
+                        </label>
+                        <label class="tab_label @(_side == "team" ? "active" : "")" @onclick='() => ChangeSideAsync("team")'>
+                            <span class="label">组队</span>
+                        </label>
+                    </div>
+                </li>
+            }
+
+            @if (SupportsCostFilter)
+            {
+                <li class="item pa-m">
+                    <div class="segment-box fz-xs">
+                        @foreach (var cost in _costTabs)
+                        {
+                            var c = cost.Value;
+                            <label class="tab_label @(_costType == c ? "active" : "")" @onclick="() => ChangeCostAsync(c)">
+                                <span class="label">@cost.Label</span>
+                            </label>
+                        }
+                    </div>
+                </li>
+            }
+
+            @if (Kind == "ms-mastery")
+            {
+                <li class="item pa-m">
+                    <div class="ds-fx fx-va-c mb-m">
+                        <div class="w20 mr-ss">
+                            <img src="@($"images/mobilesuit/{_selectedMsId}_0.webp")" class="lazy item-icon-img" alt="" />
+                        </div>
+                        <div class="w80">
+                            <div class="select-box">
+                                <select @bind="_selectedMsId" @bind:after="ReloadFromFirstPageAsync">
+                                    @foreach (var opt in _msOptions)
+                                    {
+                                        <option class="select-option" value="@opt.Id">@opt.Label</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </li>
+            }
+
+            @if (SupportsPeriodFilter)
+            {
+                <li class="item pa-m">
+                    <div class="select-box">
+                        <select @bind="_period" @bind:after="ReloadFromFirstPageAsync">
+                            <option class="select-option" value="all">总计（全期总榜）</option>
+                            <option class="select-option" value="thisMonth">@DateTime.Now.Month 月的排行榜（本月）</option>
+                            <option class="select-option" value="lastMonth">@DateTime.Now.AddMonths(-1).Month 月的排行榜（上月）</option>
+                        </select>
+                    </div>
+                </li>
+            }
+        </ul>
+    </div>
+}
+
+@if (_loading)
+{
+    <div class="box"><h3><p>Loading...</p></h3><ul><li class="item pa-m">...</li></ul></div>
+}
+else
+{
+    @* 个人/团队「我的排名」卡片 *@
+    @if (!string.IsNullOrEmpty(_chipId) && Kind != "ms-rate")
+    {
+        <div class="box">
+            <h3><p class="col-stand fw-b">@(Kind == "group" ? "我的团队排名" : "我的排名")</p></h3>
+            <ul>
+                <li class="item pa-m">
+                    @if (Kind == "spot")
+                    {
+                        @if (_shopData?.MyRank is { } mine)
+                        {
+                            <div class="ds-fx fx-va-c">
+                                <div class="w30 fz-l fw-b col-stand">@FormatRank(mine.Rank)</div>
+                                <div class="w70 ta-r">
+                                    <p class="fz-l fw-b">@mine.TotalPoints.ToString("N0") <span class="col-sub fz-xs">pt</span></p>
+                                    <p class="fz-xs col-sub">店内：@mine.SpotPoints.ToString("N0")pt ／ 排位：@mine.ClassPoints.ToString("N0")pt</p>
+                                    <p class="fz-xs">@((mine.Wins + mine.Loses).ToString("N0"))战 @mine.Wins.ToString("N0")胜 @mine.WinRate.ToString("0.0")％</p>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="fz-s ta-c col-sub">圏外（暂无上榜记录）</p>
+                        }
+                    }
+                    else if (Kind is "class-match" or "extreme")
+                    {
+                        @if (_classData?.MyRank is { } mine)
+                        {
+                            <div class="ds-fx fx-va-c">
+                                <div class="w25 fz-l fw-b col-stand">@FormatRank(mine.Rank)</div>
+                                <div class="w75 ta-r">
+                                    <p class="fz-l fw-b">@mine.Points.ToString("N0") <span class="col-sub fz-xs">pt</span></p>
+                                    <p class="fz-xs">@((mine.Wins + mine.Loses).ToString("N0"))战 @mine.Wins.ToString("N0")胜 @mine.WinRate.ToString("0.0")％</p>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="fz-s ta-c col-sub">圏外（暂无上榜记录）</p>
+                        }
+                    }
+                    else if (Kind == "group")
+                    {
+                        @if (_groupData?.MyRank is { } mine)
+                        {
+                            <div class="ds-fx fx-va-c">
+                                <div class="w25 fz-l fw-b col-stand">@FormatRank(mine.Rank)</div>
+                                <div class="w75 ta-r">
+                                    <p class="fz-m fw-b">@mine.Name</p>
+                                    <p class="fz-s">@mine.Points.ToString("N0") <span class="col-sub fz-xs">pt</span>（@mine.Wins 胜 / @mine.WinRate.ToString("0.0")％）</p>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="fz-s ta-c col-sub">未加入团队或暂无排名</p>
+                        }
+                    }
+                    else if (Kind == "ms-mastery")
+                    {
+                        @if (_masteryData?.MyRank is { } mine)
+                        {
+                            <div class="ds-fx fx-va-c">
+                                <div class="w30 fz-l fw-b col-stand">@FormatRank(mine.Rank)</div>
+                                <div class="w70 ta-r fz-l fw-b">使用次数 @mine.UsedCount.ToString("N0") <span class="col-sub fz-xs">回</span></div>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="fz-s ta-c col-sub">圏外（尚未使用该机体）</p>
+                        }
+                    }
+                    else if (Kind == "route-score")
+                    {
+                        @if (_routeScoreData?.MyRank is { } mine)
+                        {
+                            <div class="ds-fx fx-va-c">
+                                <div class="w30 fz-l fw-b col-stand">@FormatRank(mine.Rank)</div>
+                                <div class="w70 ta-r fz-l fw-b">@mine.BestScore.ToString("N0") <span class="col-sub fz-xs">pt</span></div>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="fz-s ta-c col-sub">圏外（暂无路线战记录）</p>
+                        }
+                    }
+                    else if (Kind == "route-time")
+                    {
+                        @if (_routeTimeData?.MyRank is { } mine)
+                        {
+                            <div class="ds-fx fx-va-c">
+                                <div class="w30 fz-l fw-b col-stand">@FormatRank(mine.Rank)</div>
+                                <div class="w70 ta-r">
+                                    <p class="fz-l fw-b">@FormatDuration(mine.BestTimeSeconds)</p>
+                                    <p class="fz-xs col-sub">通关次数 @mine.ClearCount 回</p>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <p class="fz-s ta-c col-sub">圏外（暂无路线战通关记录）</p>
+                        }
+                    }
+                </li>
+            </ul>
+        </div>
+    }
+
+    @* 榜单主体 *@
+    <div class="box">
+        <h3><p class="col-stand fw-b">@PageTitleText</p></h3>
+        <ul>
+            @if (TotalItems == 0)
+            {
+                <li class="item pa-m"><p class="fz-s ta-c">暂无排行数据</p></li>
+            }
+            else if (Kind == "spot" && _shopData is not null)
+            {
+                @foreach (var row in _shopData.Items)
+                {
+                    var isTop3 = row.Rank is >= 1 and <= 3;
+                    var totalBattles = row.Wins + row.Loses;
+                    var bandClass = isTop3 ? $"rank-band{row.Rank}" : "rank-band0";
+
+                    <li class="item @bandClass">
+                        <div class="pa-m">
+                            @if (isTop3)
+                            {
+                                <div class="ds-fx fx-va-c fx-hz-s">
+                                    <div class="w20">
+                                        <img class="lazy ranking-img" src="@($"images/common/rank{row.Rank}.png")" alt="@row.Rank" />
+                                    </div>
+                                </div>
+                                <div class="ds-fx fx-va-s fx-hz-s">
+                                    <div class="w20 mr-ss">
+                                        <div><img src="@($"images/mobilesuit/{row.FavouriteMsId}_0.webp")" class="lazy item-icon-img" alt="" /></div>
+                                    </div>
+                                    <div class="w80">
+                                        <div class="prompt-area">
+                                            <p class="fz-s ellipsis">@row.Name</p>
+                                        </div>
+                                        <div class="rank-official-detail">
+                                            <p class="col-stand fz-ll fw-b">@row.TotalPoints.ToString("N0")<span class="col-sub fz-ss fw-n"> pt</span></p>
+                                            <div class="rank-official-stats fz-xs col-sub">
+                                                @row.Wins.ToString("N0")胜 / @totalBattles.ToString("N0")战 / @row.WinRate.ToString("0.0")％
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="ds-fx fx-va-c fx-hz-s">
+                                    <div class="w20 ta-r mr-ss">
+                                        <span class="ranking0 fz-xl fw-b italic">@row.Rank</span><span class="fz-s">@OrdinalSuffix(row.Rank)</span>
+                                    </div>
+                                    <div class="w80">
+                                        <div class="prompt-area">
+                                            <p class="fz-s ellipsis">@row.Name</p>
+                                        </div>
+                                        <div class="rank-official-detail">
+                                            <p class="col-stand fz-l fw-b">@row.TotalPoints.ToString("N0")<span class="col-sub fz-ss fw-n"> pt</span></p>
+                                            <div class="rank-official-stats fz-xs col-sub">
+                                                @row.Wins.ToString("N0")胜 / @totalBattles.ToString("N0")战 / @row.WinRate.ToString("0.0")％
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </li>
+                }
+            }
+            else if ((Kind is "class-match" or "extreme") && _classData is not null)
+            {
+                @foreach (var row in _classData.Items)
+                {
+                    <li class="item pa-m">
+                        <div class="ds-fx fx-va-c">
+                            <div class="w20 fz-l fw-b col-stand">@FormatRank(row.Rank)</div>
+                            <div class="w80">
+                                <div class="ds-fx fx-va-c">
+                                    <div class="w55 ds-fx fx-va-c" style="justify-content:flex-start;">
+                                        @if (OfficialTeamCard.ClassImage((uint) row.ClassId, row.Grade) is { } clsImg)
+                                        {
+                                            <img src="@clsImg" class="lazy class-img mr-ss" alt="" />
+                                        }
+                                        <p class="fz-m fw-b ellipsis ta-l">@row.Name</p>
+                                    </div>
+                                    <p class="w45 ta-r fz-m fw-b">@row.Points.ToString("N0")<span class="col-sub fz-xs"> pt</span></p>
+                                </div>
+                                <p class="ta-r fz-xs col-sub">
+                                    @((row.Wins + row.Loses).ToString("N0"))战 @row.Wins.ToString("N0")胜 @row.WinRate.ToString("0.0")％
+                                </p>
+                            </div>
+                        </div>
+                    </li>
+                }
+            }
+            else if (Kind == "group" && _groupData is not null)
+            {
+                @foreach (var row in _groupData.Items)
+                {
+                    <li class="item">
+                        <a href="@($"Group/Detail/{row.GroupId}?from={Uri.EscapeDataString("Ranking/group")}")" class="right-arrow">
+                            <div class="ds-fx fx-va-c">
+                                <div class="w20 fz-l fw-b col-stand">@FormatRank(row.Rank)</div>
+                                <div class="w80">
+                                    <div class="ds-fx fx-va-c">
+                                        <p class="w60 fz-m fw-b ellipsis">@row.Name</p>
+                                        <p class="w40 ta-r fz-m fw-b">@row.Points.ToString("N0")<span class="col-sub fz-xs"> pt</span></p>
+                                    </div>
+                                    <p class="ta-r fz-xs col-sub">
+                                        @row.MemberCount 人 ／ @((row.Wins + row.Loses).ToString("N0"))战 @row.Wins.ToString("N0")胜 @row.WinRate.ToString("0.0")％
+                                    </p>
+                                </div>
+                            </div>
+                        </a>
+                    </li>
+                }
+            }
+            else if (Kind == "ms-rate" && _usageData is not null)
+            {
+                @foreach (var row in _usageData.Items)
+                {
+                    var isTop3 = row.Rank is >= 1 and <= 3;
+                    var bandClass = isTop3 ? $"rank-band{row.Rank}" : "rank-band0";
+
+                    <li class="item @bandClass">
+                        <div class="pa-m">
+                            <div class="ds-fx fx-va-c fx-hz-s">
+                                @if (isTop3)
+                                {
+                                    <div class="w20">
+                                        <img class="lazy ranking-img" src="@($"images/common/rank{row.Rank}.png")" alt="@row.Rank" />
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="w20 ta-r">
+                                        <span class="ranking0 fz-xl fw-b italic">@row.Rank</span><span class="fz-s">@OrdinalSuffix(row.Rank)</span>
+                                    </div>
+                                }
+                            </div>
+                            <div class="ds-fx fx-va-s fx-hz-s">
+                                <div class="w20 mr-ss">
+                                    <div><img src="@($"images/mobilesuit/{row.MstMobileSuitId}_0.webp")" class="lazy item-icon-img" alt="" /></div>
+                                </div>
+                                <div class="w80">
+                                    <div class="prompt-area">
+                                        <p class="fz-s ellipsis">@row.Name</p>
+                                    </div>
+                                    <dl class="ds-fx fx-va-b">
+                                        <dt class="col-sub fz-ss">使用率</dt>
+                                        <dd class="col-stand fz-ll fw-b">@row.UsageRate.ToString("0.0")<span class="col-sub fz-ss fw-n">％</span></dd>
+                                        <dt class="col-sub fz-ss">胜率</dt>
+                                        <dd class="fz-m fw-b">@row.WinRate.ToString("0.0")<span class="col-sub fz-ss fw-n">％</span></dd>
+                                    </dl>
+                                </div>
+                            </div>
+                        </div>
+                    </li>
+                }
+            }
+            else if (Kind == "ms-mastery" && _masteryData is not null)
+            {
+                @foreach (var row in _masteryData.Items)
+                {
+                    <li class="item pa-m">
+                        <div class="ds-fx fx-va-c">
+                            <div class="w20 fz-l fw-b col-stand">@FormatRank(row.Rank)</div>
+                            <div class="w50">
+                                <p class="fz-m fw-b ellipsis">@row.Name</p>
+                                <div class="w50 mt-ss">
+                                    <OfficialPlayerLevel PlayerLevelId="@row.PlayerLevel" BadgeId="@row.BadgeId" />
+                                </div>
+                            </div>
+                            <div class="w30 ta-r fz-m fw-b">
+                                @row.UsedCount.ToString("N0")<span class="col-sub fz-xs"> 回</span>
+                            </div>
+                        </div>
+                    </li>
+                }
+            }
+            else if (Kind == "route-score" && _routeScoreData is not null)
+            {
+                @foreach (var row in _routeScoreData.Items)
+                {
+                    <li class="item pa-m">
+                        <div class="ds-fx fx-va-c">
+                            <div class="w20 fz-l fw-b col-stand">@FormatRank(row.Rank)</div>
+                            <div class="w45 fz-m fw-b ellipsis">@row.Name</div>
+                            <div class="w35 ta-r fz-m fw-b">
+                                @row.BestScore.ToString("N0")<span class="col-sub fz-xs"> pt</span>
+                            </div>
+                        </div>
+                    </li>
+                }
+            }
+            else if (Kind == "route-time" && _routeTimeData is not null)
+            {
+                @foreach (var row in _routeTimeData.Items)
+                {
+                    <li class="item pa-m">
+                        <div class="ds-fx fx-va-c">
+                            <div class="w20 fz-l fw-b col-stand">@FormatRank(row.Rank)</div>
+                            <div class="w40 fz-m fw-b ellipsis">@row.Name</div>
+                            <div class="w40 ta-r">
+                                <p class="fz-m fw-b">@FormatDuration(row.BestTimeSeconds)</p>
+                                <p class="fz-xs col-sub">通关 @row.ClearCount 回</p>
+                            </div>
+                        </div>
+                    </li>
+                }
+            }
+
+            @* 统一官方分页条 *@
+            @if (TotalPages > 1)
+            {
+                const int window = 5;
+                var startPage = Math.Max(1, Math.Min(_page - 2, TotalPages - window + 1));
+                var endPage = Math.Min(TotalPages, startPage + window - 1);
+
+                <li class="item pt-m pb-s">
+                    <div class="block control" style="width:100%;">
+                        <div class="page-send">
+                            <ul class="clearfix">
+                                <li><a href="" @onclick:preventDefault="true" class="@(_page <= 1 ? "disabled" : "")" @onclick="() => GoToPageAsync(1)">&lt;&lt;</a></li>
+                                <li><a href="" @onclick:preventDefault="true" class="@(_page <= 1 ? "disabled" : "")" @onclick="() => GoToPageAsync(_page - 1)">&lt;</a></li>
+                                @for (var p = startPage; p <= endPage; p++)
+                                {
+                                    var pageNum = p;
+                                    <li><a href="" @onclick:preventDefault="true" class="@(pageNum == _page ? "active" : "")" @onclick="() => GoToPageAsync(pageNum)">@pageNum</a></li>
+                                }
+                                <li><a href="" @onclick:preventDefault="true" class="@(_page >= TotalPages ? "disabled" : "")" @onclick="() => GoToPageAsync(_page + 1)">&gt;</a></li>
+                                <li><a href="" @onclick:preventDefault="true" class="@(_page >= TotalPages ? "disabled" : "")" @onclick="() => GoToPageAsync(TotalPages)">&gt;&gt;</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </li>
+            }
+        </ul>
+    </div>
+}
+
+<div class="box">
+    <ul>
+        <li class="item">
+            <a href="Ranking" class="left-arrow">
+                <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
+            </a>
+        </li>
+    </ul>
+</div>
+
+@code {
+    [Parameter]
+    public string Kind { get; set; } = "spot";
+
+    private const int PageSize = 20;
+
+    private static readonly (string Value, string Label)[] _costTabs =
+    [
+        ("all", "全COST"),
+        ("3000", "3000"),
+        ("2500", "2500"),
+        ("2000", "2000"),
+        ("1500", "1500")
+    ];
+
+    private bool _loading = true;
+    private string _accessCode = string.Empty;
+    private string _chipId = string.Empty;
+
+    private string _side = "solo";
+    private string _costType = "all";
+    private string _period = "all";
+    private uint _selectedMsId = 1;
+    private int _page = 1;
+    private string _loadedKind = string.Empty;
+
+    private List<(uint Id, string Label)> _msOptions = new();
+
+    private PortalRankingPage<PortalShopRankRow>? _shopData;
+    private PortalRankingPage<PortalClassRankRow>? _classData;
+    private PortalRankingPage<PortalGroupRankRow>? _groupData;
+    private PortalUsageRankingPage? _usageData;
+    private PortalRankingPage<PortalMsMasteryRankRow>? _masteryData;
+    private PortalRankingPage<PortalRouteScoreRankRow>? _routeScoreData;
+    private PortalRankingPage<PortalRouteTimeRankRow>? _routeTimeData;
+
+    private bool SupportsSideTabs => Kind is "class-match" or "extreme";
+    private bool SupportsCostFilter => Kind == "ms-rate";
+    private bool SupportsPeriodFilter => Kind is "spot" or "class-match" or "extreme" or "group" or "ms-rate" or "ms-mastery";
+
+    private string PageTitleText => Kind switch
+    {
+        "spot" => "店内综合",
+        "class-match" => "段位战",
+        "extreme" => "Extreme ∞",
+        "group" => "团队排行",
+        "ms-rate" => "机体使用率",
+        "ms-mastery" => "机体熟练度",
+        "route-score" => "VS.路线战高分",
+        "route-time" => "VS.路线战竞速",
+        _ => "排行榜"
+    };
+
+    private int TotalItems => Kind switch
+    {
+        "spot" => _shopData?.Total ?? 0,
+        "class-match" or "extreme" => _classData?.Total ?? 0,
+        "group" => _groupData?.Total ?? 0,
+        "ms-rate" => _usageData?.Total ?? 0,
+        "ms-mastery" => _masteryData?.Total ?? 0,
+        "route-score" => _routeScoreData?.Total ?? 0,
+        "route-time" => _routeTimeData?.Total ?? 0,
+        _ => 0
+    };
+
+    private int TotalPages => Math.Max(1, (int) Math.Ceiling(TotalItems / (double) PageSize));
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _accessCode = await JS.InvokeAsync<string>("accessCode.get") ?? string.Empty;
+            if (!string.IsNullOrEmpty(_accessCode))
+            {
+                var card = await Http.GetFromJsonAsync<BareboneCardProfile>($"ui/card/getBy/{_accessCode}");
+                _chipId = card?.ChipId ?? string.Empty;
+            }
+        }
+        catch
+        {
+            // 未登录也能查看全服榜单
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!string.Equals(_loadedKind, Kind, StringComparison.OrdinalIgnoreCase))
+        {
+            _loadedKind = Kind;
+            _page = 1;
+            _period = "all";
+            _side = "solo";
+            _costType = "all";
+
+            if (Kind == "ms-mastery")
+            {
+                await LoadMsOptionsAsync();
+            }
+
+            await LoadCurrentRankingAsync();
+        }
+    }
+
+    private async Task LoadMsOptionsAsync()
+    {
+        var opts = new List<(uint Id, string Label)>();
+        var seen = new HashSet<uint>();
+
+        if (!string.IsNullOrEmpty(_accessCode) && !string.IsNullOrEmpty(_chipId))
+        {
+            try
+            {
+                var favs = await Http.GetFromJsonAsync<List<FavouriteMs>>(
+                    $"/ui/mobileSuit/getAllFavouriteMs/{_accessCode}/{_chipId}");
+                if (favs is not null)
+                {
+                    for (var i = 0; i < favs.Count; i++)
+                    {
+                        var id = favs[i].MsId;
+                        if (id == 0 || !seen.Add(id)) continue;
+                        var tag = i == 0 ? "[主]" : $"[副{i}]";
+                        opts.Add((id, $"{tag} {NameService.GetMobileSuitName(id)}"));
+                    }
+                }
+            }
+            catch
+            {
+                // 偏好读取失败时回退到全机体
+            }
+        }
+
+        var allSuits = MobileSuitDataService.GetMobileSuitSortedById();
+        foreach (var ms in allSuits.Where(m => m.Id is >= 1 and <= 1000))
+        {
+            if (seen.Add(ms.Id))
+            {
+                opts.Add((ms.Id, NameService.GetMobileSuitName(ms.Id)));
+            }
+        }
+
+        _msOptions = opts;
+        if (_msOptions.Count > 0 && !_msOptions.Any(x => x.Id == _selectedMsId))
+        {
+            _selectedMsId = _msOptions[0].Id;
+        }
+    }
+
+    private async Task ChangeSideAsync(string side)
+    {
+        if (_side == side) return;
+        _side = side;
+        _page = 1;
+        await LoadCurrentRankingAsync();
+    }
+
+    private async Task ChangeCostAsync(string cost)
+    {
+        if (_costType == cost) return;
+        _costType = cost;
+        _page = 1;
+        await LoadCurrentRankingAsync();
+    }
+
+    private async Task ReloadFromFirstPageAsync()
+    {
+        _page = 1;
+        await LoadCurrentRankingAsync();
+    }
+
+    private async Task GoToPageAsync(int page)
+    {
+        var clamped = Math.Clamp(page, 1, TotalPages);
+        if (clamped == _page) return;
+        _page = clamped;
+        await LoadCurrentRankingAsync();
+    }
+
+    private string AuthQuery =>
+        !string.IsNullOrEmpty(_accessCode) && !string.IsNullOrEmpty(_chipId)
+            ? $"&accessCode={Uri.EscapeDataString(_accessCode)}&chipId={Uri.EscapeDataString(_chipId)}"
+            : string.Empty;
+
+    private async Task LoadCurrentRankingAsync()
+    {
+        _loading = true;
+        try
+        {
+            switch (Kind)
+            {
+                case "spot":
+                    _shopData = (await Http.GetFromJsonAsync<PortalResult<PortalRankingPage<PortalShopRankRow>>>(
+                        $"ui/portal/ranking/shop?period={_period}&page={_page}&pageSize={PageSize}{AuthQuery}"))?.Data;
+                    break;
+                case "class-match":
+                    _classData = (await Http.GetFromJsonAsync<PortalResult<PortalRankingPage<PortalClassRankRow>>>(
+                        $"ui/portal/ranking/class/{_side}?period={_period}&page={_page}&pageSize={PageSize}{AuthQuery}"))?.Data;
+                    break;
+                case "extreme":
+                    _classData = (await Http.GetFromJsonAsync<PortalResult<PortalRankingPage<PortalClassRankRow>>>(
+                        $"ui/portal/ranking/extreme/{_side}?period={_period}&page={_page}&pageSize={PageSize}{AuthQuery}"))?.Data;
+                    break;
+                case "group":
+                    _groupData = (await Http.GetFromJsonAsync<PortalResult<PortalRankingPage<PortalGroupRankRow>>>(
+                        $"ui/portal/ranking/group?period={_period}&page={_page}&pageSize={PageSize}{AuthQuery}"))?.Data;
+                    break;
+                case "ms-rate":
+                    _usageData = (await Http.GetFromJsonAsync<PortalResult<PortalUsageRankingPage>>(
+                        $"ui/portal/usage/mobile-suit?costType={_costType}&period={_period}&page={_page}&pageSize={PageSize}"))?.Data;
+                    break;
+                case "ms-mastery":
+                    _masteryData = (await Http.GetFromJsonAsync<PortalResult<PortalRankingPage<PortalMsMasteryRankRow>>>(
+                        $"ui/portal/ranking/ms-usage?msId={_selectedMsId}&period={_period}&page={_page}&pageSize={PageSize}{AuthQuery}"))?.Data;
+                    break;
+                case "route-score":
+                    _routeScoreData = (await Http.GetFromJsonAsync<PortalResult<PortalRankingPage<PortalRouteScoreRankRow>>>(
+                        $"ui/portal/ranking/route-score?page={_page}&pageSize={PageSize}{AuthQuery}"))?.Data;
+                    break;
+                case "route-time":
+                    _routeTimeData = (await Http.GetFromJsonAsync<PortalResult<PortalRankingPage<PortalRouteTimeRankRow>>>(
+                        $"ui/portal/ranking/route-time?page={_page}&pageSize={PageSize}{AuthQuery}"))?.Data;
+                    break;
+            }
+        }
+        catch (Exception e)
+        {
+            Snackbar.Add(e.Message, Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private static string FormatRank(int rank) => $"{rank}{OrdinalSuffix(rank)}";
+
+    private static string OrdinalSuffix(int rank)
+    {
+        var mod100 = rank % 100;
+        if (mod100 is 11 or 12 or 13) return "th";
+        return (rank % 10) switch
+        {
+            1 => "st",
+            2 => "nd",
+            3 => "rd",
+            _ => "th"
+        };
+    }
+
+    private static string FormatDuration(uint totalSeconds)
+    {
+        var ts = TimeSpan.FromSeconds(totalSeconds);
+        return ts.TotalHours >= 1
+            ? $"{(int) ts.TotalHours:00}:{ts.Minutes:00}:{ts.Seconds:00}"
+            : $"{ts.Minutes:00}:{ts.Seconds:00}";
+    }
+}

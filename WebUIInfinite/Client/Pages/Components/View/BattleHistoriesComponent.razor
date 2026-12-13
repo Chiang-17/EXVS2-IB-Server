@@ -19,7 +19,8 @@ else
 
             <div class="official-battle">
                 <div class="official-battle-head">
-                    <span class="official-battle-time">@convertedMatchDateTime.ToString("G")</span>
+                    <span class="official-battle-time">@convertedMatchDateTime.ToString(TimeOnly ? "HH:mm" : "G")</span>
+                    <span class="official-battle-mode">@ModeLabel(context.BattleMode)</span>
                     <span class="official-battle-result @(context.IsWin ? "win" : "lose")">@(context.IsWin ? "WIN" : "LOSE")</span>
                     @if (context.IsWin && totalConsecutiveWins > 1)
                     {
@@ -76,6 +77,10 @@ else
     [Parameter]
     public List<BattleHistorySummary> BattleHistorySummaries { get; set; } = new();
 
+    /// <summary>按日查看时只显示时分（日期已经在标题里）。</summary>
+    [Parameter]
+    public bool TimeOnly { get; set; }
+
     private const int PageSize = 10;
 
     private bool _loading = true;
@@ -90,6 +95,27 @@ else
     protected override void OnInitialized()
     {
         _loading = true;
+    }
+
+    /// <summary>卡片头部的模式徽标：单人 / 组队（トライアド 显示模式名）。</summary>
+    private string ModeLabel(string mode)
+    {
+        if (string.IsNullOrEmpty(mode))
+        {
+            return string.Empty;
+        }
+
+        if (mode.EndsWith("Solo", StringComparison.OrdinalIgnoreCase))
+        {
+            return localizer["battle_records_solo"];
+        }
+
+        if (mode.EndsWith("Team", StringComparison.OrdinalIgnoreCase))
+        {
+            return localizer["battle_records_team"];
+        }
+
+        return localizer["results_mode_triad"];
     }
 
     protected override void OnParametersSet()

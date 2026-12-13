@@ -20,6 +20,9 @@ public class CardServerConfig
     /// <summary>领航员周年加成开关（guest_nav_anniv_flag）。</summary>
     public bool NaviAnniversaryFlag { get; set; } = false;
 
+    /// <summary>是否允许在首页「导出到本地」把当前玩家数据导出为 SQLite 数据库。</summary>
+    public bool EnableLocalExport { get; set; } = true;
+
     public override string ToString()
     {
         var options = new JsonSerializerOptions

@@ -96,7 +96,7 @@ public class PortalRecordService
 
         if (!string.IsNullOrWhiteSpace(mode) && mode != "all")
         {
-            rows = rows.Where(x => x.BattleMode == mode).ToList();
+            rows = rows.Where(x => MatchesMode(x.BattleMode, mode)).ToList();
         }
 
         return rows
@@ -111,7 +111,7 @@ public class PortalRecordService
     }
 
     /// <summary>某一天的战斗列表（用于点进某天）。</summary>
-    public async Task<List<BattleDayItemView>> BattleDayItems(int cardId, DateTime day)
+    public async Task<List<BattleDayItemView>> BattleDayItems(int cardId, DateTime day, string? mode = null)
     {
         var start = new DateTimeOffset(day.Date).ToUnixTimeSeconds();
         var end = new DateTimeOffset(day.Date.AddDays(1)).ToUnixTimeSeconds();
@@ -123,8 +123,33 @@ public class PortalRecordService
 
         return rows
             .Where(x => x.PlayedAt >= (ulong) start && x.PlayedAt < (ulong) end)
+            .Where(x => string.IsNullOrWhiteSpace(mode) || mode == "all" || MatchesMode(x.BattleMode, mode))
             .OrderByDescending(x => x.PlayedAt)
             .ToList();
+    }
+
+    /// <summary>
+    /// 模式过滤：支持精确模式名（ClassMatchSolo 等），
+    /// 也支持分组过滤 <c>classmatch</c> / <c>offline</c>（对应战绩页的排位 / 其他两块）。
+    /// </summary>
+    private static bool MatchesMode(string battleMode, string mode)
+    {
+        if (string.IsNullOrEmpty(battleMode))
+        {
+            return false;
+        }
+
+        if (mode.Equals("classmatch", StringComparison.OrdinalIgnoreCase))
+        {
+            return battleMode.StartsWith("ClassMatch", StringComparison.OrdinalIgnoreCase);
+        }
+
+        if (mode.Equals("offline", StringComparison.OrdinalIgnoreCase))
+        {
+            return battleMode.StartsWith("Offline", StringComparison.OrdinalIgnoreCase);
+        }
+
+        return string.Equals(battleMode, mode, StringComparison.OrdinalIgnoreCase);
     }
 
     // ---------------------------------------------------------------- 段位战记录
@@ -254,10 +279,120 @@ public class PortalRecordService
             row.ClearScore3,
             row.TotalClearTime,
             row.TotalClearScore,
-            true);
+            true)
+        {
+            NormalWinNum = row.NormalWinNum,
+            EliteWinNum = row.EliteWinNum,
+            BossWinNum = row.BossWinNum,
+            PlayNum = row.PlayNum,
+            ClearNum = row.ClearNum
+        };
+    }
+
+    // ---------------------------------------------------------------- VS.ルートバトル設定
+
+    /// <summary>VS.ルートバトル 的出撃設定（CPU 僚機 / EX バースト / 出撃オプション开关）。</summary>
+    public async Task<RouteBattleSettingView> RouteBattleSettings(int cardId)
+    {
+        var row = await _context.RouteBattleSettingDbSet
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.CardId == cardId);
+
+        return row is null
+            ? new RouteBattleSettingView(0, 0, false, 0, 0, 0)
+            : new RouteBattleSettingView(row.PartnerMobileSuitId, row.BurstType, row.UseOptions,
+                row.BattleOption1, row.BattleOption2, row.BattleOption3);
+    }
+
+    public async Task<RouteBattleSettingView> UpsertRouteBattleSettings(int cardId, RouteBattleSettingUpdate update)
+    {
+        var row = await _context.RouteBattleSettingDbSet.FirstOrDefaultAsync(x => x.CardId == cardId);
+
+        if (row is null)
+        {
+            row = new ServerInfinite.Models.Portal.RouteBattleSetting { CardId = cardId };
+            _context.RouteBattleSettingDbSet.Add(row);
+        }
+
+        row.PartnerMobileSuitId = update.PartnerMobileSuitId;
+        row.BurstType = update.BurstType;
+        row.UseOptions = update.UseOptions;
+        row.BattleOption1 = update.BattleOption1;
+        row.BattleOption2 = update.BattleOption2;
+        row.BattleOption3 = update.BattleOption3;
+        row.UpdateTime = DateTime.Now;
+
+        await _context.SaveChangesAsync();
+
+        return new RouteBattleSettingView(row.PartnerMobileSuitId, row.BurstType, row.UseOptions,
+            row.BattleOption1, row.BattleOption2, row.BattleOption3);
+    }
+
+    // ---------------------------------------------------------------- 回放设置
+
+    /// <summary>玩家设置 → 回放设置（LoadReplayCard 的 replay_config）。</summary>
+    public async Task<ReplayConfigView> ReplayConfig(int cardId)
+    {
+        var row = await _context.ReplayConfigDbSet.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.CardId == cardId);
+
+        return row is null
+            ? new ReplayConfigView(0, 0, 0, 1, 0)
+            : new ReplayConfigView(row.View1, row.View2Player, row.UseCustomizeBgmFlag, row.Timeline, row.HideName);
+    }
+
+    public async Task<ReplayConfigView> UpsertReplayConfig(int cardId, ReplayConfigUpdate update)
+    {
+        var row = await _context.ReplayConfigDbSet.FirstOrDefaultAsync(x => x.CardId == cardId);
+
+        if (row is null)
+        {
+            row = new ServerInfinite.Models.Portal.ReplayConfig { CardId = cardId };
+            _context.ReplayConfigDbSet.Add(row);
+        }
+
+        row.View1 = update.View1;
+        row.View2Player = update.View2Player;
+        row.UseCustomizeBgmFlag = update.UseCustomizeBgmFlag;
+        row.Timeline = update.Timeline;
+        row.HideName = update.HideName;
+        row.UpdateTime = DateTime.Now;
+
+        await _context.SaveChangesAsync();
+
+        return new ReplayConfigView(row.View1, row.View2Player, row.UseCustomizeBgmFlag, row.Timeline, row.HideName);
     }
 
     // ---------------------------------------------------------------- 练习成绩
+
+    /// <summary>
+    /// プラクティス（練習モード）成绩：汇总（总最高分 / 通关次数 / 全 S 次数）+ 各场景。
+    /// 场景按 scene_seq 合并各难度，取最高分；页面会与固定的 1~6 合并展示。
+    /// </summary>
+    public async Task<PracticeCourseView> PracticeCourse(int cardId)
+    {
+        var summary = await _context.PracticeSummaryRecordDbSet.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.CardId == cardId);
+
+        var rows = await _context.PracticeSceneRecordDbSet.AsNoTracking()
+            .Where(x => x.CardId == cardId)
+            .ToListAsync();
+
+        var scenes = rows
+            .GroupBy(x => x.SceneSeq)
+            .Select(group => new PracticeSceneView(
+                group.Key,
+                group.Max(x => x.BestScore),
+                (uint) group.Sum(x => x.PlayCount)))
+            .OrderBy(scene => scene.SceneSeq)
+            .ToList();
+
+        return new PracticeCourseView(
+            summary?.TotalHighScore ?? 0,
+            summary?.ClearCount ?? 0,
+            summary?.AllSClearCount ?? 0,
+            scenes);
+    }
 
     public async Task<List<PracticeRecordView>> PracticeRecords(int cardId)
     {
@@ -305,7 +440,9 @@ public class PortalRecordService
             profile.OpenEchelon == 1,
             profile.RandomStickerPose,
             Split(profile.HiddenStickerBackgrounds),
-            Split(profile.HiddenStickerEffects));
+            Split(profile.HiddenStickerEffects),
+            profile.RecordDisplayMode,
+            profile.OpenFriendInfo);
     }
 
     public async Task<(bool Ok, string Message)> SavePrivacy(int cardId, PrivacyUpdate update)
@@ -326,6 +463,8 @@ public class PortalRecordService
         if (update.OpenRecord is not null) profile.OpenRecord = update.OpenRecord.Value ? 1u : 0u;
         if (update.OpenEchelon is not null) profile.OpenEchelon = update.OpenEchelon.Value ? 1u : 0u;
         if (update.RandomStickerPose is not null) profile.RandomStickerPose = update.RandomStickerPose.Value;
+        if (update.RecordDisplayMode is not null) profile.RecordDisplayMode = update.RecordDisplayMode.Value;
+        if (update.OpenFriendInfo is not null) profile.OpenFriendInfo = update.OpenFriendInfo.Value;
 
         profile.UpdateTime = DateTime.Now;
         await _context.SaveChangesAsync();
@@ -417,6 +556,34 @@ public record ClassRecordView(bool Team, int ClassId, int Grade, double Rate, Li
 
 public record PracticeRecordView(uint CourseId, uint BestScore, uint BestTimeSeconds, uint ClearCount);
 
+public record PracticeSceneView(uint SceneSeq, uint BestScore, uint PlayCount);
+
+public record PracticeCourseView(uint TotalHighScore, uint ClearCount, uint AllSClearCount, List<PracticeSceneView> Scenes);
+
+public record RouteBattleSettingView(uint PartnerMobileSuitId, uint BurstType, bool UseOptions, uint BattleOption1, uint BattleOption2, uint BattleOption3)
+{
+    /// <summary>出撃オプション 所持ポイント（游戏协议不下发，固定值，与官方页面一致）。</summary>
+    public uint OwnedPoints => RouteBattleOptionPoints;
+
+    /// <summary>出撃オプション 所持ポイント上限。</summary>
+    public static uint RouteBattleOptionPoints => 300;
+}
+
+public class RouteBattleSettingUpdate
+{
+    public uint PartnerMobileSuitId { get; set; }
+
+    public uint BurstType { get; set; }
+
+    public bool UseOptions { get; set; }
+
+    public uint BattleOption1 { get; set; }
+
+    public uint BattleOption2 { get; set; }
+
+    public uint BattleOption3 { get; set; }
+}
+
 public record RouteRecordView(
     uint Difficulty,
     uint ClearTime1,
@@ -427,7 +594,43 @@ public record RouteRecordView(
     uint ClearScore3,
     uint TotalClearTime,
     uint TotalClearScore,
-    bool HasRecord);
+    bool HasRecord)
+{
+    /// <summary>普通战累计完成次数。</summary>
+    public uint NormalWinNum { get; init; }
+
+    /// <summary>精英战累计完成次数。</summary>
+    public uint EliteWinNum { get; init; }
+
+    /// <summary>BOSS 战累计完成次数。</summary>
+    public uint BossWinNum { get; init; }
+
+    /// <summary>出场次数。</summary>
+    public uint PlayNum { get; init; }
+
+    /// <summary>通关次数。</summary>
+    public uint ClearNum { get; init; }
+}
+
+public record ReplayConfigView(
+    uint View1,
+    uint View2Player,
+    uint UseCustomizeBgmFlag,
+    uint Timeline,
+    uint HideName);
+
+public class ReplayConfigUpdate
+{
+    public uint View1 { get; set; }
+
+    public uint View2Player { get; set; }
+
+    public uint UseCustomizeBgmFlag { get; set; }
+
+    public uint Timeline { get; set; }
+
+    public uint HideName { get; set; }
+}
 
 public record RouteProgressView(
     uint Difficulty,
@@ -460,7 +663,9 @@ public record PrivacyView(
     bool OpenEchelon,
     bool RandomStickerPose,
     List<uint> HiddenStickerBackgrounds,
-    List<uint> HiddenStickerEffects);
+    List<uint> HiddenStickerEffects,
+    uint RecordDisplayMode,
+    bool OpenFriendInfo);
 
 public class PrivacyUpdate
 {
@@ -477,4 +682,8 @@ public class PrivacyUpdate
     public bool? OpenEchelon { get; set; }
 
     public bool? RandomStickerPose { get; set; }
+
+    public uint? RecordDisplayMode { get; set; }
+
+    public bool? OpenFriendInfo { get; set; }
 }

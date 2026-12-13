@@ -1,0 +1,411 @@
+@using WebUIInfinite.Client.Context.CustomizeCard
+@using WebUIInfinite.Client.Models
+@using WebUIInfinite.Client.Services.Name
+@using WebUIInfinite.Shared.Dto.Common
+@using WebUIInfinite.Shared.Dto.Response
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject INameService NameService
+
+@* VS.ルートバトル 設定：CPU 僚機 / EX バースト类型 / 出撃オプション（版式对齐官方 set_option 页面） *@
+@if (_loading)
+{
+    <div class="box"><h3><p>Loading...</p></h3><ul><li class="item pa-m">...</li></ul></div>
+}
+else if (_error is not null)
+{
+    <div class="box"><h3><p>Error</p></h3><ul><li class="item pa-m">@_error</li></ul></div>
+}
+else if (_pickerOpen)
+{
+    @* 机体选择：直接复用「修改偏好机体」的那套全机体列表 *@
+    <WebUIInfinite.Client.Pages.Components.OfficialMobileSuitList
+        MobileSuits="CustomizeCardContext.AggregetedMobileSuits"
+        SelectedMsId="PartnerMobileSuitId"
+        OnSelect="SelectPartner" />
+
+    <div class="box">
+        <ul>
+            <li class="item">
+                <a href="javascript:void(0)" class="left-arrow" @onclick="ClosePicker">
+                    <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
+                </a>
+            </li>
+        </ul>
+    </div>
+}
+else
+{
+    @if (_message is not null)
+    {
+        <div class="box"><ul><li class="item pa-m">@_message</li></ul></div>
+    }
+
+    <div class="box">
+        <h3><p class="col-stand fw-b">@localizer["route_battle_partner"]</p></h3>
+        <ul>
+            <li class="item pa-m">
+                <div class="ds-fx fx-va-c">
+                    <div class="w20 mr-ss">
+                        <img src="@PartnerImage" class="lazy item-icon-img" style="display: inline;" alt="" />
+                    </div>
+                    <div class="w65 mx-ss">
+                        <div class="prompt-area">
+                            <p class="fz-s">@PartnerName</p>
+                        </div>
+                    </div>
+                    <div class="w15">
+                        <a class="btn-base" href="javascript:void(0)" @onclick="OpenPicker">@localizer["msg_change"]</a>
+                    </div>
+                </div>
+            </li>
+
+            <li class="item pa-m">
+                <h4 class="ds-b w50 mx-auto sub-caption fz-s mb-s">@localizer["route_battle_burst"]</h4>
+                <div class="ds-fx fx-va-c">
+                    <div class="w85 mr-s">
+                        <span class="burst-img va-m @CurrentBurst.Css"></span>
+                        <span class="fz-m fw-b">@CurrentBurst.Name</span>
+                    </div>
+                    <div class="w15">
+                        <a class="btn-base" href="javascript:void(0)" @onclick="ToggleBurstPicker">@localizer["msg_change"]</a>
+                    </div>
+                </div>
+
+                @if (_burstPickerOpen)
+                {
+                    <div class="ds-fx fx-hz-c mt-m">
+                        @foreach (var burst in Bursts)
+                        {
+                            <a class="burst-pick mx-s @(BurstType == burst.Id ? "active" : "")"
+                               href="javascript:void(0)" @onclick="() => SelectBurst(burst.Id)">
+                                <span class="burst-img va-m @burst.Css"></span>
+                                <span class="fz-s">@burst.Name</span>
+                            </a>
+                        }
+                    </div>
+                }
+            </li>
+
+            <li class="item pa-m">
+                <div class="ds-fx mt-s mr-ss">
+                    <a class="btn-base" href="javascript:void(0)" @onclick="SaveAsync">@localizer["s_save"]</a>
+                </div>
+            </li>
+        </ul>
+    </div>
+
+    <div class="box">
+        <h3><p class="col-stand fw-b">@localizer["route_battle_options"]</p></h3>
+        <ul>
+            <li class="item pa-m">
+                <div class="focus-item pa-ss my-s">
+                    <dl class="ds-fx fx-va-c">
+                        <dt class="w30 sub-caption fz-ss mr-ss">@localizer["route_battle_owned_points"]</dt>
+                        <dd class="w70 ta-r fw-b">
+                            @OwnedPoints<span class="col-sub fz-ss"> pt</span>
+                        </dd>
+                    </dl>
+                </div>
+            </li>
+
+            <li class="item pa-m">
+                <div class="check-onoff py-xs">
+                    <label>
+                        <input type="checkbox" @bind="UseOptions" />
+                        <span class="label"></span>
+                        <span class="label-txt fz-l mt-ss ml-s">@localizer["route_battle_use_options"]</span>
+                    </label>
+                </div>
+            </li>
+
+            <li class="item pa-m">
+                <div class="prompt-area">
+                    <div class="ds-fx fx-va-c py-m">
+                        @for (var i = 0; i < 3; i++)
+                        {
+                            var slot = i;
+                            <div class="w30">
+                                <div class="mx-auto w50">
+                                    <a href="javascript:void(0)" @onclick="() => ToggleEquip(_options[slot])">
+                                        <img src="@($"images/route/{_options[slot]}.webp")" class="item-icon-img" alt="" />
+                                    </a>
+                                </div>
+                                <p class="ta-c fz-xs mt-m">@OptionName(_options[slot])</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="ds-fx fx-hz-e mt-l">
+                    <p class="ta-r w85 col-stand">@localizer["route_battle_total_points"]</p>
+                    <p class="ta-r w15 col-light fw-b">
+                        @ConsumedPoints<span class="col-sub fz-ss fw-b"> pt</span>
+                    </p>
+                </div>
+
+                <div class="my-l">
+                    <a href="javascript:void(0)" class="btn-base @(CanSave ? string.Empty : "disabled")"
+                       @onclick="SaveOptionsAsync">@localizer["s_save"]</a>
+                </div>
+
+                <p class="col-danger fz-s">@localizer["route_battle_good_luck_note"]</p>
+                @if (ConsumedPoints > OwnedPoints)
+                {
+                    <p class="col-danger fz-s">@localizer["route_battle_points_not_enough"]</p>
+                }
+                @if (!GoodLuckValid)
+                {
+                    <p class="col-danger fz-s">@localizer["route_battle_good_luck_invalid"]</p>
+                }
+            </li>
+
+            @foreach (var option in Options)
+            {
+                var equipped = IsEquipped(option.Id);
+                <li class="item pa-m">
+                    <div class="ds-fx fx-va-s fx-hz-s">
+                        <div class="w20">
+                            <img src="@($"images/route/{option.Id}.webp")" class="item-icon-img" alt="" />
+                        </div>
+                        <div class="w80 ml-ss">
+                            <div class="ds-fx fx-va-c mb-ss">
+                                <div class="w70 mx-ss">
+                                    <p class="prompt-area pa-ss mb-s">@OptionName(option.Id)</p>
+                                    <p class="ta-r fw-b">@option.Point<span class="col-sub fz-ss"> pt</span></p>
+                                </div>
+                                <a href="javascript:void(0)" class="btn-base w25"
+                                   @onclick="() => ToggleEquip(option.Id)">@(equipped ? localizer["route_battle_unequip"] : localizer["route_battle_equip"])</a>
+                            </div>
+                            <p class="col-stand fz-s">@localizer[$"route_battle_option_{option.Id}_desc"]</p>
+                        </div>
+                    </div>
+                </li>
+            }
+        </ul>
+    </div>
+}
+
+@code {
+    private record BurstOption(uint Id, string Css, string Name);
+
+    private static readonly BurstOption[] Bursts =
+    [
+        new(0, "ext", "Extend"),
+        new(1, "fig", "Fighting"),
+        new(2, "sho", "Shooting")
+    ];
+
+    /// <summary>官方「出撃オプション装着」页面的选项主数据（固定 7 项，名称/说明来自 resx）。</summary>
+    private record RouteBattleOption(uint Id, uint Point, bool GoodLuckEffect);
+
+    private static readonly RouteBattleOption[] Options =
+    [
+        new(1, 20, true),
+        new(2, 40, true),
+        new(3, 20, true),
+        new(4, 20, true),
+        new(5, 20, true),
+        new(6, 30, false),
+        new(7, 10, false)
+    ];
+
+    private const uint GoodLuckOptionId = 6;
+
+    [Parameter]
+    public string ChipId { get; set; } = string.Empty;
+
+    [Parameter]
+    public required CustomizeCardContext CustomizeCardContext { get; set; }
+
+    /// <summary>进入机体选择时通知外层隐藏「返回」（避免出现两个返回）。</summary>
+    [Parameter]
+    public EventCallback<bool> OnSubViewChanged { get; set; }
+
+    private bool _loading = true;
+
+    private string? _error;
+
+    private string? _message;
+
+    private string _accessCode = string.Empty;
+
+    private bool _pickerOpen;
+
+    private bool _burstPickerOpen;
+
+    private uint _ownedPoints = 300;
+
+    private readonly uint[] _options = new uint[3];
+
+    private uint PartnerMobileSuitId { get; set; }
+
+    private uint BurstType { get; set; }
+
+    private bool UseOptions { get; set; } = true;
+
+    private uint OwnedPoints => _ownedPoints;
+
+    private uint ConsumedPoints => (uint) _options
+        .Where(id => id > 0)
+        .Distinct()
+        .Sum(id => (long) (Options.FirstOrDefault(option => option.Id == id)?.Point ?? 0u));
+
+    private bool IsEquipped(uint optionId) => optionId > 0 && _options.Contains(optionId);
+
+    /// <summary>「グッドラック」必须搭配至少一个带效果加成的选项才有意义。</summary>
+    private bool GoodLuckValid
+    {
+        get
+        {
+            if (!IsEquipped(GoodLuckOptionId))
+            {
+                return true;
+            }
+
+            return _options.Any(id => id > 0 && id != GoodLuckOptionId &&
+                                      (Options.FirstOrDefault(option => option.Id == id)?.GoodLuckEffect ?? false));
+        }
+    }
+
+    private bool CanSave => ConsumedPoints <= OwnedPoints && GoodLuckValid;
+
+    private string PartnerImage => $"images/mobilesuit/{PartnerMobileSuitId}_0.webp";
+
+    private string PartnerName => PartnerMobileSuitId == 0
+        ? "-"
+        : NameService.GetMobileSuitName(PartnerMobileSuitId);
+
+    private BurstOption CurrentBurst =>
+        Bursts.FirstOrDefault(burst => burst.Id == BurstType) ?? Bursts[0];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _accessCode = await JS.InvokeAsync<string>("accessCode.get");
+
+        if (string.IsNullOrEmpty(_accessCode))
+        {
+            _error = "请先登录卡片。";
+            _loading = false;
+            return;
+        }
+
+        try
+        {
+            var setting = await Http.GetFromJsonAsync<PortalResult<RouteBattleSettingView>>(
+                $"ui/portal/route-battle/{Uri.EscapeDataString(_accessCode)}/{Uri.EscapeDataString(ChipId)}");
+
+            if (setting?.Data is { } data)
+            {
+                PartnerMobileSuitId = data.PartnerMobileSuitId;
+                BurstType = data.BurstType;
+                UseOptions = data.UseOptions;
+                _options[0] = data.BattleOption1;
+                _options[1] = data.BattleOption2;
+                _options[2] = data.BattleOption3;
+                _ownedPoints = data.OwnedPoints > 0 ? data.OwnedPoints : 300;
+            }
+        }
+        catch (Exception e)
+        {
+            _error = e.Message;
+        }
+
+        _loading = false;
+    }
+
+    private async Task OpenPicker()
+    {
+        _pickerOpen = true;
+        _burstPickerOpen = false;
+        await OnSubViewChanged.InvokeAsync(true);
+    }
+
+    private async Task ClosePicker()
+    {
+        _pickerOpen = false;
+        await OnSubViewChanged.InvokeAsync(false);
+    }
+
+    private async Task SelectPartner(uint mobileSuitId)
+    {
+        PartnerMobileSuitId = mobileSuitId;
+        _pickerOpen = false;
+        await OnSubViewChanged.InvokeAsync(false);
+    }
+
+    private void ToggleBurstPicker() => _burstPickerOpen = !_burstPickerOpen;
+
+    private void SelectBurst(uint burstType)
+    {
+        BurstType = burstType;
+        _burstPickerOpen = false;
+    }
+
+    /// <summary>装着 / 解除：已装着则移除，否则放进第一个空槽；超出所持点数则忽略。</summary>
+    private void ToggleEquip(uint optionId)
+    {
+        if (optionId == 0)
+        {
+            return;
+        }
+
+        var index = Array.IndexOf(_options, optionId);
+        if (index >= 0)
+        {
+            _options[index] = 0;
+            return;
+        }
+
+        var option = Options.FirstOrDefault(x => x.Id == optionId);
+        if (option is null || ConsumedPoints + option.Point > OwnedPoints)
+        {
+            return;
+        }
+
+        var empty = Array.IndexOf(_options, 0u);
+        if (empty < 0)
+        {
+            return;
+        }
+
+        // 装了选项就默认开启「使用出击选项」，避免保存时整组被发成 0。
+        UseOptions = true;
+        _options[empty] = optionId;
+    }
+
+    private string OptionName(uint optionId) =>
+        optionId == 0 ? string.Empty : localizer[$"route_battle_option_{optionId}_name"];
+
+    private Task SaveOptionsAsync() => CanSave ? SaveAsync() : Task.CompletedTask;
+
+    private async Task SaveAsync()
+    {
+        _message = null;
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync("ui/portal/route-battle", new
+            {
+                AccessCode = _accessCode,
+                ChipId,
+                PartnerMobileSuitId,
+                BurstType,
+                UseOptions,
+                BattleOption1 = _options[0],
+                BattleOption2 = _options[1],
+                BattleOption3 = _options[2]
+            });
+
+            var result = await response.Content.ReadFromJsonAsync<PortalResult<RouteBattleSettingView>>();
+
+            _message = result is { Success: true }
+                ? localizer["route_battle_saved"]
+                : localizer["route_battle_save_failed"];
+        }
+        catch (Exception e)
+        {
+            _error = e.Message;
+        }
+    }
+}

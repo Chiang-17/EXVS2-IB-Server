@@ -1,0 +1,61 @@
+@using WebUIInfinite.Client.Pages.Components
+
+@* 菜单网格：首页与悬浮菜单共用同一份定义 *@
+@if (Variant == "overlay")
+{
+    <ul class="popup-menu">
+        @foreach (var entry in MenuDefinition.Home)
+        {
+            <li>
+                <a href="@entry.Href" @onclick="NotifyItemClick">
+                    <span class="category-icon2 @entry.Icon"></span>
+                    <p>@localizer[entry.LabelKey]</p>
+                </a>
+            </li>
+        }
+
+        @* 官方做法：用不可见占位把「トップページ」顶到右下角（4 列时 8 项 + 3 占位 + 主页） *@
+        @for (var i = 0; i < FillerCount; i++)
+        {
+            <li class="invisible"><a href="#"></a></li>
+        }
+
+        <li class="top-page-cell">
+            <a href="@MenuDefinition.TopPage.Href" @onclick="NotifyItemClick">
+                <span class="category-icon2 @MenuDefinition.TopPage.Icon"></span>
+                <p>@localizer[MenuDefinition.TopPage.LabelKey]</p>
+            </a>
+        </li>
+    </ul>
+}
+else
+{
+    <ul class="popup-menu pt-m home-menu">
+        @foreach (var entry in MenuDefinition.Home)
+        {
+            <li>
+                <a href="@entry.Href">
+                    <span class="category-icon2 @entry.Icon"></span>
+                    <p>@localizer[entry.LabelKey]</p>
+                </a>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private const int Columns = 4;
+
+    /// <summary>home = 首页网格；overlay = 悬浮菜单网格。</summary>
+    [Parameter]
+    public string Variant { get; set; } = "home";
+
+    [Parameter]
+    public EventCallback OnItemClick { get; set; }
+
+    private Task NotifyItemClick() =>
+        OnItemClick.HasDelegate ? OnItemClick.InvokeAsync() : Task.CompletedTask;
+
+    /// <summary>让「主页」落在最后一列所需的占位数量。</summary>
+    private int FillerCount => (Columns - ((MenuDefinition.Home.Length + 1) % Columns)) % Columns;
+}

@@ -21,13 +21,22 @@ public class PostCardAuthorizationCommandHandler : IRequestHandler<PostCardAutho
 
     public async Task<BasicResponse> Handle(PostCardAuthorizationCommand request, CancellationToken cancellationToken)
     {
-        var cardProfile = await _context.CardProfiles
-            .Where(x => !x.IsNewCard)
-            .FirstOrDefaultAsync(x => x.ChipId.Equals(request.Request.ChipId) && x.Id == request.Request.CardId);
+        var chipId = (request.Request.ChipId ?? string.Empty).Trim();
+        var accessCode = (request.Request.AccessCode ?? string.Empty).Trim();
 
-        if (cardProfile is not null && request.Request.AccessCode == cardProfile.AccessCode)
-            return new BasicResponse { Success = true };
+        if (string.IsNullOrEmpty(chipId) || string.IsNullOrEmpty(accessCode))
+            return new BasicResponse { Success = false };
 
-        return new BasicResponse { Success = false };
+        var query = _context.CardProfiles
+            .AsNoTracking()
+            .Where(x => !x.IsNewCard);
+
+        if (request.Request.CardId > 0)
+            query = query.Where(x => x.Id == request.Request.CardId);
+
+        var cardProfile = await query
+            .FirstOrDefaultAsync(x => x.ChipId == chipId && x.AccessCode == accessCode, cancellationToken);
+
+        return new BasicResponse { Success = cardProfile is not null };
     }
 }

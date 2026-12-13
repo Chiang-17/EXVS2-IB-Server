@@ -47,5 +47,20 @@ public class RouteBattleHighScore : BaseEntity
     [Required]
     public uint TotalClearScore { get; set; }
 
+    /// <summary>普通战累计完成次数（SaveStageResult.normal_win_num 累加）。</summary>
+    public uint NormalWinNum { get; set; }
+
+    /// <summary>精英战累计完成次数。</summary>
+    public uint EliteWinNum { get; set; }
+
+    /// <summary>BOSS 战累计完成次数。</summary>
+    public uint BossWinNum { get; set; }
+
+    /// <summary>出场次数（开新局的次数）。</summary>
+    public uint PlayNum { get; set; }
+
+    /// <summary>通关次数（final_stage_clear_flag 的次数）。</summary>
+    public uint ClearNum { get; set; }
+
     public virtual CardProfile CardProfile { get; set; } = null!;
 }

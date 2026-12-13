@@ -485,6 +485,16 @@
     color: #f5c542;
     font-weight: 700;
 }
+/* 対戦カード頭部のモードバッジ（単人 / チーム） */
+.official-battle-mode {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #8fd4e8;
+    border: 1px solid rgba(0, 200, 230, 0.4);
+    border-radius: 3px;
+    padding: 0 6px;
+    line-height: 1.5;
+}
 .official-battle-body {
     display: flex;
     align-items: center;

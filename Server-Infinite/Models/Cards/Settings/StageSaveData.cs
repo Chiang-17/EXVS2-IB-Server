@@ -49,5 +49,14 @@ public class StageSaveData : BaseEntity
     [Required]
     public string SaveDataUrl { get; set; } = string.Empty;
 
+    /// <summary>本局累计的普通战完成次数（取本局内最大值）。</summary>
+    public uint NormalWinNum { get; set; }
+
+    /// <summary>本局累计的精英战完成次数。</summary>
+    public uint EliteWinNum { get; set; }
+
+    /// <summary>本局累计的 BOSS 战完成次数。</summary>
+    public uint BossWinNum { get; set; }
+
     public virtual CardProfile CardProfile { get; set; } = null!;
 }

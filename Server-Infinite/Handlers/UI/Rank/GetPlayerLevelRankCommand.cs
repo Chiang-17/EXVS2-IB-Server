@@ -28,6 +28,7 @@ public class GetPlayerLevelRankCommandHandler
             orderby pl.PlayerLevelId descending, pl.PlayerExp descending
             select new
             {
+                CardId = cp.Id,
                 cp.UserName,
                 pl.PrestigeId,
                 pl.PlayerLevelId,
@@ -37,6 +38,15 @@ public class GetPlayerLevelRankCommandHandler
                 wl.TotalLose
             }
         ).ToList();
+
+        var cardIds = rows.Select(r => r.CardId).Distinct().ToList();
+        var favMsByCard = _context.FavouriteMobileSuitDbSet.AsNoTracking()
+            .Where(x => cardIds.Contains(x.CardId) && x.MstMobileSuitId != 0)
+            .OrderBy(x => x.Id)
+            .Select(x => new { x.CardId, x.MstMobileSuitId })
+            .ToList()
+            .GroupBy(x => x.CardId)
+            .ToDictionary(g => g.Key, g => g.First().MstMobileSuitId);
 
         var playerLevelRankDtos = new List<PlayerLevelRankDto>();
         uint currentRank = 0;
@@ -57,6 +67,8 @@ public class GetPlayerLevelRankCommandHandler
                 break;
             }
 
+            favMsByCard.TryGetValue(row.CardId, out var favMsId);
+
             playerLevelRankDtos.Add(new PlayerLevelRankDto
             {
                 Rank = currentRank,
@@ -66,7 +78,8 @@ public class GetPlayerLevelRankCommandHandler
                 BadgeId = row.BadgeId,
                 PlayerExp = row.PlayerExp,
                 TotalWin = row.TotalWin,
-                TotalLose = row.TotalLose
+                TotalLose = row.TotalLose,
+                FavouriteMsId = favMsId
             });
         }
 

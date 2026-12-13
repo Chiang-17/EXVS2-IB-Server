@@ -391,6 +391,11 @@ public static class BattleRecordStatsFactory
         BattleRecordStats stats)
     {
         var statistic = summary.Statistics;
+        var offline = summary.OfflineStatistics ?? new BattleModeStatistics();
+        var classMatch = summary.ClassMatchStatistics ?? new BattleModeStatistics();
+
+        // 明细现在由服务端按对局历史聚合，不再是"占位 0"。
+        stats.DetailPartial = false;
 
         switch (scope)
         {
@@ -398,22 +403,30 @@ public static class BattleRecordStatsFactory
                 stats.EnemyDefeated = statistic.EnemyDefeatedCount;
                 stats.NoDamageBattle = statistic.NoDamageBattleCount;
                 stats.TenConsecutiveWin = statistic.TenConsecutiveWinCount;
+                // 全局累计没有「被击破 / 全击破 / 完胜」，用两个模式合计补齐。
+                stats.EnemyLost = offline.EnemyLost + classMatch.EnemyLost;
+                stats.AllDestroyBattle = offline.AllDestroyBattle + classMatch.AllDestroyBattle;
+                stats.PerfectBattle = offline.PerfectBattle + classMatch.PerfectBattle;
                 break;
 
             case BattleRecordScope.ClassMatch:
-                stats.TenConsecutiveWin = statistic.TenConsecutiveWinCount;
-                stats.NoDamageBattle = CountNoDamage(scopedHistories);
+                stats.EnemyDefeated = classMatch.EnemyDefeated;
+                stats.EnemyLost = classMatch.EnemyLost;
+                stats.NoDamageBattle = classMatch.NoDamageBattle;
+                stats.AllDestroyBattle = classMatch.AllDestroyBattle;
+                stats.PerfectBattle = classMatch.PerfectBattle;
+                stats.TenConsecutiveWin = classMatch.TenConsecutiveWin;
                 break;
 
             default:
-                stats.NoDamageBattle = CountNoDamage(scopedHistories);
+                stats.EnemyDefeated = offline.EnemyDefeated;
+                stats.EnemyLost = offline.EnemyLost;
+                stats.NoDamageBattle = offline.NoDamageBattle;
+                stats.AllDestroyBattle = offline.AllDestroyBattle;
+                stats.PerfectBattle = offline.PerfectBattle;
+                stats.TenConsecutiveWin = offline.TenConsecutiveWin;
                 break;
         }
-
-        // 服务端目前没有累计「被击破数 / 全机体击破 / 完胜」，先保留占位。
-        stats.EnemyLost = 0;
-        stats.AllDestroyBattle = 0;
-        stats.PerfectBattle = 0;
     }
 
     private static uint CountNoDamage(IEnumerable<BattleHistorySummary> histories)

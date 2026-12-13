@@ -4,9 +4,10 @@
 @inject HttpClient Http
 @inject IJSRuntime JS
 
-<PageTitle>路线战成绩</PageTitle>
+@* VS.ルートバトル 战绩（版式对齐 Snow 的 /record/route_battle） *@
+<PageTitle>@localizer["results_route_battle"]</PageTitle>
 
-<h2><p class="header-title"><span class="category-icon route"></span>路线战成绩</p></h2>
+<h2><p class="header-title"><span class="category-icon route"></span>@localizer["results_route_battle"]</p></h2>
 
 @if (_loading)
 {
@@ -18,58 +19,108 @@ else if (_error is not null)
 }
 else if (_data is null)
 {
-    <div class="box"><h3><p>路线战成绩</p></h3><ul><li class="item pa-m">还没有路线战记录。</li></ul></div>
+    <div class="box"><h3><p class="col-stand fw-b">@localizer["results_route_battle"]</p></h3><ul><li class="item pa-m">还没有路线战记录。</li></ul></div>
 }
 else
 {
-    @if (_data.Progress is { } progress)
-    {
-        <div class="box">
-            <h3><p class="col-stand fw-b">继续挑战</p></h3>
-            <ul>
-                <li class="item pa-m">
-                    <dl class="official-detailline"><dt>难度</dt><dd>@progress.Difficulty</dd></dl>
-                    <dl class="official-detailline"><dt>关卡</dt><dd>第 @progress.StageNum 关</dd></dl>
-                    <dl class="official-detailline"><dt>计量表</dt><dd>@progress.CurrentGauge.ToString("N0") / @progress.MaxGauge.ToString("N0")</dd></dl>
-                    <dl class="official-detailline"><dt>使用机体</dt><dd>@progress.MstMobileSuitId</dd></dl>
-                </li>
-            </ul>
-        </div>
-    }
+    <div class="box">
+        <h3><p class="col-stand fw-b">@localizer["route_record_title"]</p></h3>
+        <ul>
+            <li class="item pa-m">
+                <dl class="official-detailline">
+                    <dt>@localizer["route_record_normal_win"]</dt>
+                    <dd>@Count(TotalNormalWinNum)</dd>
+                </dl>
+                <dl class="official-detailline">
+                    <dt>@localizer["route_record_elite_win"]</dt>
+                    <dd>@Count(TotalEliteWinNum)</dd>
+                </dl>
+                <dl class="official-detailline">
+                    <dt>@localizer["route_record_boss_win"]</dt>
+                    <dd>@Count(TotalBossWinNum)</dd>
+                </dl>
+            </li>
+        </ul>
+    </div>
 
     <div class="box">
-        <h3><p class="col-stand fw-b">各难度最佳成绩</p></h3>
+        <h3><p class="col-stand fw-b">@localizer["route_record_recent"]</p></h3>
         <ul>
-            @foreach (var record in _data.Records)
+            <li class="item pa-m">
+                <div class="select-box">
+                    <select @bind="_selectedDifficulty">
+                        @for (var i = 1; i <= _data.DifficultyCount; i++)
+                        {
+                            var difficulty = i;
+                            <option value="@difficulty">@(new string('★', difficulty))</option>
+                        }
+                    </select>
+                </div>
+            </li>
+
+            <li class="item pa-m">
+                <div class="ds-fx">
+                    <div class="w50 pr-s">
+                        <dl class="official-detailline">
+                            <dt>@localizer["route_record_play_num"]</dt>
+                            <dd>@Count(Current.PlayNum)</dd>
+                        </dl>
+                    </div>
+                    <div class="w50 pl-s">
+                        <dl class="official-detailline">
+                            <dt>@localizer["route_record_clear_num"]</dt>
+                            <dd>@Count(Current.ClearNum)</dd>
+                        </dl>
+                    </div>
+                </div>
+                <div class="ds-fx mt-m">
+                    <div class="w50 pr-s">
+                        <dl class="official-detailline">
+                            <dt>@localizer["route_record_total_score"]</dt>
+                            <dd>@Number(Current.TotalClearScore)</dd>
+                        </dl>
+                    </div>
+                    <div class="w50 pl-s">
+                        <dl class="official-detailline">
+                            <dt>@localizer["route_record_total_time"]</dt>
+                            <dd>@Duration(Current.TotalClearTime)</dd>
+                        </dl>
+                    </div>
+                </div>
+            </li>
+
+            @for (var stage = 1; stage <= 3; stage++)
             {
+                var index = stage;
                 <li class="item pa-m">
-                    <p class="fw-b">难度 @record.Difficulty</p>
-                    @if (!record.HasRecord)
-                    {
-                        <p class="official-stat-note fz-xs">暂无记录</p>
-                    }
-                    else
-                    {
-                        <p class="fz-xs">
-                            第1关 @Duration(record.ClearTime1) / @record.ClearScore1.ToString("N0")
-                            · 第2关 @Duration(record.ClearTime2) / @record.ClearScore2.ToString("N0")
-                            · 第3关 @Duration(record.ClearTime3) / @record.ClearScore3.ToString("N0")
-                        </p>
-                        <p class="fz-xs">总时间 @Duration(record.TotalClearTime) · 总分 @record.TotalClearScore.ToString("N0")</p>
-                    }
+                    <p class="fw-b">@localizer["route_record_stage", index]</p>
+                    <div class="ds-fx mt-ss">
+                        <div class="w50 pr-s">
+                            <dl class="official-detailline">
+                                <dt>@localizer["route_record_score"]</dt>
+                                <dd>@Number(ScoreOf(index))</dd>
+                            </dl>
+                        </div>
+                        <div class="w50 pl-s">
+                            <dl class="official-detailline">
+                                <dt>@localizer["route_record_time"]</dt>
+                                <dd>@Duration(TimeOf(index))</dd>
+                            </dl>
+                        </div>
+                    </div>
                 </li>
             }
         </ul>
     </div>
-
-    <div class="box">
-        <ul>
-            <li class="item">
-                <a href="Records" class="right-arrow"><p class="fz-l fw-b col-stand pa-s">返回对局记录</p></a>
-            </li>
-        </ul>
-    </div>
 }
+
+<div class="box">
+    <ul>
+        <li class="item">
+            <a href="Cards/ViewDetail/@_chipId" class="left-arrow"><p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p></a>
+        </li>
+    </ul>
+</div>
 
 @code {
     private bool _loading = true;
@@ -77,6 +128,19 @@ else
     private string? _error;
 
     private RouteRecordResult? _data;
+
+    private string _chipId = string.Empty;
+
+    private int _selectedDifficulty = 1;
+
+    private RouteRecordView Current =>
+        _data!.Records.FirstOrDefault(r => r.Difficulty == _selectedDifficulty) ?? new RouteRecordView { Difficulty = (uint) _selectedDifficulty };
+
+    private uint TotalNormalWinNum => (uint) (_data?.Records.Sum(r => (long) r.NormalWinNum) ?? 0);
+
+    private uint TotalEliteWinNum => (uint) (_data?.Records.Sum(r => (long) r.EliteWinNum) ?? 0);
+
+    private uint TotalBossWinNum => (uint) (_data?.Records.Sum(r => (long) r.BossWinNum) ?? 0);
 
     protected override async Task OnInitializedAsync()
     {
@@ -100,10 +164,22 @@ else
                 return;
             }
 
+            _chipId = card.ChipId;
+
             var result = await Http.GetFromJsonAsync<PortalResult<RouteRecordResult>>(
                 $"ui/portal/battle/route/{Uri.EscapeDataString(accessCode)}/{Uri.EscapeDataString(card.ChipId)}");
 
             _data = result?.Data;
+
+            // 默认选中最近有记录的难度
+            if (_data is { Records.Count: > 0 })
+            {
+                var latest = _data.Records.LastOrDefault(r => r.HasRecord);
+                if (latest is not null)
+                {
+                    _selectedDifficulty = (int) latest.Difficulty;
+                }
+            }
         }
         catch (Exception e)
         {
@@ -113,5 +189,25 @@ else
         _loading = false;
     }
 
-    private static string Duration(uint seconds) => seconds == 0 ? "-" : $"{seconds / 60}:{seconds % 60:00}";
+    private string Number(uint value) => value == 0 ? "—" : value.ToString("N0");
+
+    private string Count(uint value) => value == 0 ? "—" : value.ToString("N0");
+
+    private static string Duration(uint seconds) => seconds == 0 ? "—" : $"{seconds / 60}:{seconds % 60:00}";
+
+    private uint ScoreOf(int stage) => stage switch
+    {
+        1 => Current.ClearScore1,
+        2 => Current.ClearScore2,
+        3 => Current.ClearScore3,
+        _ => 0
+    };
+
+    private uint TimeOf(int stage) => stage switch
+    {
+        1 => Current.ClearTime1,
+        2 => Current.ClearTime2,
+        3 => Current.ClearTime3,
+        _ => 0
+    };
 }

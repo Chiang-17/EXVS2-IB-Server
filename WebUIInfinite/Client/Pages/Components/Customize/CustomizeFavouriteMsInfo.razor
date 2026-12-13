@@ -101,9 +101,23 @@ else if (_view == FavMsView.Detail)
                             <span class="fz-m fw-b ml-ss">@current.BurstType.ToString()</span>
                         </div>
                         <div class="w15">
-                            <button type="button" class="btn-base" @onclick="OpenBurstModal">修改</button>
+                            <a class="btn-base" href="javascript:void(0)" @onclick="ToggleBurstPicker">修改</a>
                         </div>
                     </div>
+                    @if (_showBurstModal)
+                    {
+                        <div class="ds-fx fx-hz-c mt-m">
+                            @foreach (var b in new[] { BurstType.Extend, BurstType.Fighting, BurstType.Shooting })
+                            {
+                                var burst = b;
+                                <a class="burst-pick mx-s @(current.BurstType == burst ? "active" : "")"
+                                   href="javascript:void(0)" @onclick="() => SelectBurstAsync(burst)">
+                                    <span class="burst-img va-m @GetBurstClass(burst)"></span>
+                                    <span class="fz-s">@burst.ToString()</span>
+                                </a>
+                            }
+                        </div>
+                    }
                 </div>
                 <div class="item pa-m">
                     <h4 class="ds-b w50 mx-auto sub-caption fz-s mb-s">BGM设置</h4>
@@ -118,7 +132,9 @@ else if (_view == FavMsView.Detail)
     <div class="box">
         <ul>
             <li class="item">
-                <a class="left-arrow" style="cursor:pointer" @onclick="BackToList">返回偏好机体</a>
+                <a href="javascript:void(0)" class="left-arrow" @onclick="BackToList">
+                    <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
+                </a>
             </li>
         </ul>
     </div>
@@ -174,7 +190,9 @@ else if (_view == FavMsView.SelectMs)
     <div class="box">
         <ul>
             <li class="item">
-                <a class="left-arrow" style="cursor:pointer" @onclick="BackToDetail">返回上一页</a>
+                <a href="javascript:void(0)" class="left-arrow" @onclick="BackToDetail">
+                    <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
+                </a>
             </li>
         </ul>
     </div>
@@ -245,43 +263,19 @@ else if (_view == FavMsView.Bgm)
                 </li>
             }
             <li class="item pa-m">
-                <div class="ds-fx">
-                    <button type="button" class="btn-base denial mr-s" @onclick="BackToDetail">返回</button>
-                    <button type="button" class="btn-base ml-s" @onclick="SaveBgmAsync">保存</button>
-                </div>
+                <button type="button" class="btn-base w100" @onclick="SaveBgmAsync">保存</button>
             </li>
         </ul>
     </div>
-}
 
-@if (_showBurstModal)
-{
-    <div class="snow-modal-backdrop" @onclick="CloseBurstModal">
-        <div class="snow-modal-panel" @onclick:stopPropagation="true">
-            <div class="box">
-                <h3><p>觉醒类型设置</p></h3>
-                <ul>
-                    <li class="item pa-m">
-                        <p class="fz-s mt-m mb-l">点击即可选择觉醒类型</p>
-                        <div class="snow-burst-grid">
-                            @foreach (var b in new[] { BurstType.Extend, BurstType.Fighting, BurstType.Shooting })
-                            {
-                                <button type="button"
-                                        class="choose-btn snow-burst-option @(_pendingBurst == b ? "selected" : "")"
-                                        @onclick="() => _pendingBurst = b">
-                                    <span class="burst-img va-m @GetBurstClass(b)"></span>
-                                    <span class="fz-m fw-b">@b.ToString()</span>
-                                </button>
-                            }
-                        </div>
-                    </li>
-                    <li class="item pa-m ds-fx">
-                        <button type="button" class="btn-base denial mr-s" @onclick="CloseBurstModal">取消</button>
-                        <button type="button" class="btn-base ml-s" @onclick="ConfirmBurstAsync">设置</button>
-                    </li>
-                </ul>
-            </div>
-        </div>
+    <div class="box">
+        <ul>
+            <li class="item">
+                <a href="javascript:void(0)" class="left-arrow" @onclick="BackToDetail">
+                    <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
+                </a>
+            </li>
+        </ul>
     </div>
 }
 
@@ -483,19 +477,15 @@ else if (_view == FavMsView.Bgm)
         StateHasChanged();
     }
 
-    private void OpenBurstModal()
+    private void ToggleBurstPicker()
     {
-        var current = EnsureSlot(_editingSlot);
-        _pendingBurst = current.BurstType;
-        _showBurstModal = true;
+        _showBurstModal = !_showBurstModal;
     }
 
-    private void CloseBurstModal() => _showBurstModal = false;
-
-    private async Task ConfirmBurstAsync()
+    private async Task SelectBurstAsync(BurstType burst)
     {
         var current = EnsureSlot(_editingSlot);
-        current.BurstType = _pendingBurst;
+        current.BurstType = burst;
         _showBurstModal = false;
         await SaveTask.InvokeAsync();
         StateHasChanged();

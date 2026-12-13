@@ -1,0 +1,225 @@
+@page "/Group/Detail/{GroupId:int}"
+@using WebUIInfinite.Client.Models
+@using WebUIInfinite.Client.Pages.Components
+@using WebUIInfinite.Shared.Dto.Response
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+
+<PageTitle>@(_group?.Name ?? "团队详情")</PageTitle>
+
+<h2><p class="header-title"><span class="category-icon friend"></span>团队详情</p></h2>
+
+@if (_loading)
+{
+    <div class="box"><h3><p>Loading...</p></h3><ul><li class="item pa-m">...</li></ul></div>
+}
+else if (_group is null)
+{
+    <div class="box"><ul><li class="item pa-m">@(_message ?? "团队不存在。")</li></ul></div>
+}
+else
+{
+    var totalBattles = _group.TotalGroupWin + _group.TotalGroupLose;
+    <div class="box">
+        <h3><p class="col-stand fw-b">@_group.Name</p></h3>
+        <ul>
+            <li class="item pa-m">
+                <div class="group-tag-area">
+                    <div class="group-tag-bg-wrap">
+                        <img src="images/group/Plate/1.webp" class="group-tag-bg" alt="" />
+                    </div>
+                    <div class="group-tag-wrap">
+                        <div class="group-tag-lv">
+                            <img src="@($"images/group/TeamPoint/{OfficialTeamCard.GroupPointLevel(_group.TotalGroupTagPoint)}.webp")" alt="" />
+                        </div>
+                        <div class="group-tag-emb-wrap">
+                            @if (_group.EmblemBaseId > 0)
+                            {
+                                <div class="tag-emb-bg"><img src="@($"images/group/background/{_group.EmblemBaseId}.webp")" alt="" /></div>
+                            }
+                            @if (_group.EmblemPartsId > 0)
+                            {
+                                <div class="tag-emb-img"><img src="@($"images/group/Parts/{_group.EmblemPartsId}.webp")" alt="" /></div>
+                            }
+                            @if (_group.EmblemEffectId > 0)
+                            {
+                                <div class="tag-emb-ef"><img src="@($"images/group/Effect/{_group.EmblemEffectId}.webp")" alt="" /></div>
+                            }
+                        </div>
+                        <div class="group-tag-name-wrap">
+                            <p class="group-name">@_group.Name</p>
+                            <p class="group-tag-nm"></p>
+                        </div>
+                    </div>
+                </div>
+            </li>
+            @if (!string.IsNullOrWhiteSpace(_group.Description))
+            {
+                <li class="item pa-m">
+                    <p class="col-sub fz-xs mb-ss">团队简介</p>
+                    <p class="fz-s">@_group.Description</p>
+                </li>
+            }
+            <li class="item pa-m">
+                <div class="ds-fx fx-va-c">
+                    <p class="col-sub fz-m">@localizer["profile_member_total_record"]</p>
+                    <div class="w65 fz-s fw-b ta-r">
+                        @totalBattles.ToString("N0")<span class="col-sub fz-xs fw-n">@localizer["profile_battle_unit"]</span>
+                        @_group.TotalGroupWin.ToString("N0")<span class="col-sub fz-xs fw-n">@localizer["profile_win_unit"]</span>
+                        @OfficialTeamCard.FormatRate(_group.TotalGroupWin, totalBattles)<span class="col-sub fz-xs fw-n">%</span>
+                    </div>
+                </div>
+            </li>
+            <li class="item pa-m">
+                <div class="ds-fx fx-va-c">
+                    <p class="col-sub fz-m">团队排名</p>
+                    <div class="w65 fz-s fw-b ta-r">
+                        @_group.GroupRank<span class="col-sub fz-xs fw-n">th</span>
+                    </div>
+                </div>
+            </li>
+            <li class="item pa-m">
+                <div class="ds-fx fx-va-c">
+                    <p class="col-sub fz-m">公开招募</p>
+                    <div class="w65 fz-s fw-b ta-r">
+                        <span class="status-badge fz-xs @(_group.Recruiting ? "" : "unset")">
+                            @(_group.Recruiting ? "公开招募中" : "仅邀请码加入")
+                        </span>
+                    </div>
+                </div>
+            </li>
+            @if (_group.Recruiting && !_alreadyInGroup)
+            {
+                <li class="item pa-m">
+                    <button type="button" class="btn-base w100" @onclick="JoinAsync">@localizer["group_join_button"]</button>
+                </li>
+            }
+        </ul>
+    </div>
+
+    <div class="box">
+        <h3><p class="col-stand fw-b">团队成员（@_group.MemberCount）</p></h3>
+        <ul>
+            @foreach (var member in _group.Members)
+            {
+                <li class="item pa-m">
+                    <OfficialTeamCard
+                        PartnerMsId="@member.MsId"
+                        PartnerName="@member.Name"
+                        PlayerLevel="@member.PlayerLevel"
+                        BadgeId="@member.BadgeId"
+                        OpenPlayerLevel="@member.OpenPlayerLevel"
+                        SoloClassId="@member.SoloClassId"
+                        SoloGrade="@member.SoloGrade"
+                        TeamClassId="@member.TeamClassId"
+                        TeamGrade="@member.TeamGrade"
+                        PartnerWin="@member.WinCount"
+                        PartnerLose="@(member.BattleCount >= member.WinCount ? member.BattleCount - member.WinCount : 0)"
+                        LastPlayedAt="@member.LastPlayedAt"
+                        IsGroup="true"
+                        IsLeader="@(member.Role == 1)"
+                        HideTeamSection="true" />
+                </li>
+            }
+        </ul>
+    </div>
+}
+
+<div class="box">
+    <ul>
+        <li class="item">
+            <a href="@BackHref" class="left-arrow">
+                <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
+            </a>
+        </li>
+    </ul>
+</div>
+
+@code {
+    [Parameter]
+    public int GroupId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "from")]
+    public string? From { get; set; }
+
+    private string BackHref => string.IsNullOrWhiteSpace(From) ? "Group/Join" : From;
+
+    private bool _loading = true;
+    private string _accessCode = string.Empty;
+    private string _chipId = string.Empty;
+    private string? _message;
+    private PortalGroupView? _group;
+    private bool _alreadyInGroup;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _accessCode = await JS.InvokeAsync<string>("accessCode.get");
+        if (string.IsNullOrEmpty(_accessCode))
+        {
+            _loading = false;
+            return;
+        }
+
+        var card = await Http.GetFromJsonAsync<BareboneCardProfile>($"ui/card/getBy/{_accessCode}");
+        _chipId = card?.ChipId ?? string.Empty;
+        if (string.IsNullOrEmpty(_chipId))
+        {
+            _loading = false;
+            return;
+        }
+
+        try
+        {
+            var detail = await Http.GetFromJsonAsync<PortalResult<PortalGroupView>>(
+                $"ui/portal/group/{GroupId}/{Uri.EscapeDataString(_accessCode)}/{Uri.EscapeDataString(_chipId)}");
+            _group = detail?.Data;
+            if (_group is null) _message = detail?.Message;
+        }
+        catch (Exception e)
+        {
+            _message = e.Message;
+        }
+
+        try
+        {
+            var mine = await Http.GetFromJsonAsync<PortalResult<PortalGroupView>>(
+                $"ui/portal/group/mine/{Uri.EscapeDataString(_accessCode)}/{Uri.EscapeDataString(_chipId)}");
+            _alreadyInGroup = mine?.Data is not null;
+        }
+        catch
+        {
+            _alreadyInGroup = false;
+        }
+
+        _loading = false;
+    }
+
+    private async Task JoinAsync()
+    {
+        try
+        {
+            var response = await Http.PostAsJsonAsync("ui/portal/group/join", new
+            {
+                AccessCode = _accessCode,
+                ChipId = _chipId,
+                GroupId = GroupId
+            });
+            var result = await response.Content.ReadFromJsonAsync<PortalResult<object>>();
+            if (result is { Success: true })
+            {
+                Snackbar.Add(result.Message ?? "已加入团队", Severity.Success);
+                Nav.NavigateTo("Social/team");
+            }
+            else
+            {
+                Snackbar.Add(result?.Message ?? "加入失败", Severity.Warning);
+            }
+        }
+        catch (Exception e)
+        {
+            Snackbar.Add(e.Message, Severity.Error);
+        }
+    }
+}

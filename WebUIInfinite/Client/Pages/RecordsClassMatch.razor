@@ -4,53 +4,74 @@
 @inject HttpClient Http
 @inject IJSRuntime JS
 
-<PageTitle>段位战记录</PageTitle>
+<PageTitle>@localizer["results_classmatch_history"]</PageTitle>
 
-<h2><p class="header-title"><span class="category-icon ranking"></span>段位战记录</p></h2>
+<h2><p class="header-title"><span class="category-icon ranking"></span>@localizer["results_classmatch_history"]</p></h2>
 
-<div class="box">
-    <h3><p class="col-stand fw-b">@(_team ? "组队段位" : "单人段位")</p></h3>
+<div class="box ta-c">
+    <h3><p class="col-stand fw-b">@localizer["results_classmatch_history"]</p></h3>
     <ul>
         <li class="item pa-m">
             <div class="record-battle-row">
-                <button class="btn-base thin @(_team ? "" : "strong")" @onclick="() => SwitchAsync(false)">单人</button>
-                <button class="btn-base thin @(_team ? "strong" : "")" @onclick="() => SwitchAsync(true)">组队</button>
+                <button class="btn-base thin @(_team ? "" : "strong")"
+                        @onclick="() => SwitchAsync(false)">@localizer["battle_records_solo"]</button>
+                <button class="btn-base thin @(_team ? "strong" : "")"
+                        @onclick="() => SwitchAsync(true)">@localizer["battle_records_team"]</button>
             </div>
         </li>
         @if (_record is null)
         {
-            <li class="item pa-m">还没有段位战记录。</li>
+            <li class="item pa-m">
+                <p>@localizer["results_classmatch_empty"]</p>
+            </li>
         }
         else
         {
             <li class="item pa-m">
-                <dl class="official-detailline"><dt>段位</dt><dd>Class @_record.ClassId · Grade @_record.Grade</dd></dl>
-                <dl class="official-detailline"><dt>积分</dt><dd>@_record.Rate.ToString("N2")</dd></dl>
+                <div class="official-classplate-row">
+                    <div class="official-classplate">
+                        <p class="official-classplate-label">
+                            @(_team ? localizer["battle_records_team"] : localizer["battle_records_solo"])
+                        </p>
+                        <div class="official-classplate-img">
+                            <img src="@ClassPlateImage(_record.ClassId, _record.Grade, _team)" alt="" />
+                        </div>
+                        <p class="official-classplate-rate">
+                            @localizer["battle_records_rate"]
+                            <span>@_record.Rate.ToString("0")</span>
+                        </p>
+                    </div>
+                </div>
             </li>
             <li class="item pa-m">
-                <p class="fw-b fz-s">近 30 日</p>
+                <p class="fw-b fz-s">@localizer["results_classmatch_recent"]</p>
                 @if (_record.Daily.Count == 0)
                 {
-                    <p class="official-stat-note fz-xs">近 30 日没有段位战对局。</p>
+                    <p class="official-stat-note fz-xs">@localizer["results_classmatch_no_daily"]</p>
                 }
                 @foreach (var day in _record.Daily)
                 {
                     <p class="fz-xs">
                         @day.Date ·
-                        <span class="record-win">@day.Wins 胜</span> /
-                        <span class="record-lose">@day.Loses 负</span>
-                        · 共 @day.Battles 场
+                        <span class="record-win">@day.Wins@localizer["battle_records_unit_win"]</span> /
+                        <span class="record-lose">@day.Loses@localizer["results_unit_lose"]</span>
+                        · @day.Battles@localizer["results_unit_battles"]
                     </p>
                 }
             </li>
         }
+        <li class="item">
+            <a href="Records?mode=classmatch" class="right-arrow">
+                <p class="fz-l fw-b col-stand pa-s">@localizer["results_classmatch_battle_history"]</p>
+            </a>
+        </li>
     </ul>
 </div>
 
 <div class="box">
     <ul>
         <li class="item">
-            <a href="Records" class="right-arrow"><p class="fz-l fw-b col-stand pa-s">返回对局记录</p></a>
+            <a href="Cards/ViewDetail/@_chipId" class="right-arrow"><p class="fz-l fw-b col-stand pa-s">@localizer["s_results"]</p></a>
         </li>
     </ul>
 </div>
@@ -118,5 +139,27 @@
         }
 
         _loading = false;
+    }
+
+    /// <summary>
+    /// 段位底板图：ClassId 0 = 未定级（01 底板），1..4 = 大段（02..05）；
+    /// 队伍最低从 02 段起，Grade 11 且 4 段用 ∞ 图。
+    /// </summary>
+    private static string ClassPlateImage(int classId, int grade, bool isTeam)
+    {
+        if (classId <= 0)
+        {
+            return "images/class/rank_class_01.png";
+        }
+
+        var tier = Math.Clamp(classId, 1, 4);
+
+        if (isTeam && tier < 2)
+        {
+            tier = 2;
+        }
+
+        var gradeName = grade >= 11 ? (tier >= 4 ? "11" : "10") : Math.Clamp(grade, 1, 10).ToString();
+        return $"images/class/{tier}_{gradeName}.webp";
     }
 }

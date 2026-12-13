@@ -57,6 +57,12 @@ public class PlayerProfile : BaseEntity
 
     /// <summary>默认贴纸是否随机姿势。</summary>
     public bool RandomStickerPose { get; set; } = false;
+
+    /// <summary>账号资料设置 → 显示网站内的战绩：0 总战绩 / 1 排位战绩 / 2 店内战绩。</summary>
+    public uint RecordDisplayMode { get; set; } = 0;
+
+    /// <summary>账号资料设置 → 是否公开好友信息。</summary>
+    public bool OpenFriendInfo { get; set; } = true;
     
     public virtual CardProfile CardProfile { get; set; } = null!;
 }

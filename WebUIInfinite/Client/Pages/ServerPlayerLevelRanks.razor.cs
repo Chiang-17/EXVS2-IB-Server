@@ -40,5 +40,17 @@ public partial class ServerPlayerLevelRanks
 
         _loading = false;
     }
-    
+
+    private static string OrdinalSuffix(int rank)
+    {
+        var mod100 = rank % 100;
+        if (mod100 is 11 or 12 or 13) return "th";
+        return (rank % 10) switch
+        {
+            1 => "st",
+            2 => "nd",
+            3 => "rd",
+            _ => "th"
+        };
+    }
 }

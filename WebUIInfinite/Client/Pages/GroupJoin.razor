@@ -1,0 +1,147 @@
+@page "/Group/Join"
+@using WebUIInfinite.Client.Models
+@using WebUIInfinite.Client.Pages.Components
+@using WebUIInfinite.Shared.Dto.Response
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+
+<PageTitle>@localizer["group_join_title"]</PageTitle>
+
+<h2><p class="header-title"><span class="category-icon friend"></span>@localizer["group_join_title"]</p></h2>
+
+@if (_message is not null)
+{
+    <div class="box"><ul><li class="item pa-m">@_message</li></ul></div>
+}
+
+<div class="box">
+    <h3><p class="col-stand fw-b">@localizer["group_join_by_code"]</p></h3>
+    <ul>
+        <li class="item pa-m">
+            <div class="ds-fx">
+                <div class="w70 mr-s">
+                    <input type="text" class="input-txt" maxlength="32"
+                           placeholder="@localizer["group_invite_placeholder"]" @bind="_token" />
+                </div>
+                <div class="w30">
+                    <button type="button" class="btn-base w100" @onclick="JoinByTokenAsync">@localizer["group_join_button"]</button>
+                </div>
+            </div>
+        </li>
+    </ul>
+</div>
+
+<div class="box">
+    <h3><p class="col-stand fw-b">@localizer["group_recruiting_title"]</p></h3>
+    <ul>
+        @if (_recruiting.Count == 0)
+        {
+            <li class="item pa-m"><p class="fz-s">@localizer["group_recruiting_none"]</p></li>
+        }
+        @foreach (var group in _recruiting)
+        {
+            <li class="item">
+                <a href="@($"Group/Detail/{group.GroupId}")" class="right-arrow">
+                    <div class="group-tag-area">
+                        <div class="group-tag-bg-wrap">
+                            <img src="images/group/Plate/1.webp" class="group-tag-bg" alt="" />
+                        </div>
+                        <div class="group-tag-wrap">
+                            <div class="group-tag-lv">
+                                <img src="@($"images/group/TeamPoint/{OfficialTeamCard.GroupPointLevel(group.TotalGroupTagPoint)}.webp")" alt="" />
+                            </div>
+                            <div class="group-tag-emb-wrap">
+                                @if (group.EmblemBaseId > 0)
+                                {
+                                    <div class="tag-emb-bg"><img src="@($"images/group/background/{group.EmblemBaseId}.webp")" alt="" /></div>
+                                }
+                                @if (group.EmblemPartsId > 0)
+                                {
+                                    <div class="tag-emb-img"><img src="@($"images/group/Parts/{group.EmblemPartsId}.webp")" alt="" /></div>
+                                }
+                                @if (group.EmblemEffectId > 0)
+                                {
+                                    <div class="tag-emb-ef"><img src="@($"images/group/Effect/{group.EmblemEffectId}.webp")" alt="" /></div>
+                                }
+                            </div>
+                            <div class="group-tag-name-wrap">
+                                <p class="group-name">@group.Name</p>
+                                <p class="group-tag-nm"></p>
+                            </div>
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(group.Description))
+                    {
+                        <p class="fz-xs col-sub mt-ss">@group.Description</p>
+                    }
+                </a>
+            </li>
+        }
+    </ul>
+</div>
+
+<div class="box">
+    <ul>
+        <li class="item">
+            <a href="Social/team" class="left-arrow">
+                <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
+            </a>
+        </li>
+    </ul>
+</div>
+
+@code {
+    private string _accessCode = string.Empty;
+    private string _chipId = string.Empty;
+    private string _token = string.Empty;
+    private string? _message;
+    private List<PortalGroupView> _recruiting = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _accessCode = await JS.InvokeAsync<string>("accessCode.get");
+        if (string.IsNullOrEmpty(_accessCode)) return;
+
+        var card = await Http.GetFromJsonAsync<BareboneCardProfile>($"ui/card/getBy/{_accessCode}");
+        _chipId = card?.ChipId ?? string.Empty;
+        if (string.IsNullOrEmpty(_chipId)) return;
+
+        try
+        {
+            var list = await Http.GetFromJsonAsync<PortalResult<PortalGroupPage>>(
+                $"ui/portal/group/list/{Uri.EscapeDataString(_accessCode)}/{Uri.EscapeDataString(_chipId)}?page=1&pageSize=20");
+            _recruiting = list?.Data?.Items ?? new();
+        }
+        catch (Exception e)
+        {
+            _message = e.Message;
+        }
+    }
+
+    private async Task JoinByTokenAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_token)) return;
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync("ui/portal/group/join", new
+            {
+                AccessCode = _accessCode,
+                ChipId = _chipId,
+                Token = _token.Trim()
+            });
+            var result = await response.Content.ReadFromJsonAsync<PortalResult<object>>();
+            _message = result?.Message;
+
+            if (result is { Success: true })
+            {
+                Nav.NavigateTo("Social/team");
+            }
+        }
+        catch (Exception e)
+        {
+            _message = e.Message;
+        }
+    }
+}

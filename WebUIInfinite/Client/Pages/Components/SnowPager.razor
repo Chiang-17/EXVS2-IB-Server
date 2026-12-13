@@ -1,0 +1,54 @@
+@* 分页器：沿用「客制化 - 称号」页的 .page-send 样式（|« ‹ 1 2 3 › »|） *@
+@if (PageCount > 1)
+{
+    <div class="page-send">
+        <ul class="clearfix">
+            <li><a href="javascript:void(0)" class="@(Page <= 1 ? "disabled" : "")" @onclick="() => SelectAsync(1)">&lt;&lt;</a></li>
+            <li><a href="javascript:void(0)" class="@(Page <= 1 ? "disabled" : "")" @onclick="() => SelectAsync(Page - 1)">&lt;</a></li>
+            @foreach (var page in VisiblePages)
+            {
+                var current = page;
+                <li><a href="javascript:void(0)" class="@(Page == current ? "active" : "")" @onclick="() => SelectAsync(current)">@(current)</a></li>
+            }
+            <li><a href="javascript:void(0)" class="@(Page >= PageCount ? "disabled" : "")" @onclick="() => SelectAsync(Page + 1)">&gt;</a></li>
+            <li><a href="javascript:void(0)" class="@(Page >= PageCount ? "disabled" : "")" @onclick="() => SelectAsync(PageCount)">&gt;&gt;</a></li>
+        </ul>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int Page { get; set; } = 1;
+
+    [Parameter]
+    public int PageCount { get; set; } = 1;
+
+    [Parameter]
+    public EventCallback<int> PageChanged { get; set; }
+
+    private const int WindowSize = 5;
+
+    private IEnumerable<int> VisiblePages
+    {
+        get
+        {
+            var count = Math.Min(WindowSize, PageCount);
+            var start = Math.Max(1, Math.Min(Page - WindowSize / 2, PageCount - count + 1));
+
+            for (var i = 0; i < count; i++)
+            {
+                yield return start + i;
+            }
+        }
+    }
+
+    private Task SelectAsync(int page)
+    {
+        if (page < 1 || page > PageCount || page == Page)
+        {
+            return Task.CompletedTask;
+        }
+
+        return PageChanged.InvokeAsync(page);
+    }
+}

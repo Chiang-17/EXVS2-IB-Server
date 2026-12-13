@@ -83,10 +83,61 @@ public class GetCardBattleSummaryCommandHandler : IRequestHandler<GetCardBattleS
                 })
                 .ToList(),
             Statistics = ToPlayerStatistic(playerStatistic),
-            MobileSuits = BuildMobileSuitRecords(cardId)
+            MobileSuits = BuildMobileSuitRecords(cardId),
+            OfflineStatistics = BuildModeStatistics(cardId, "Offline"),
+            ClassMatchStatistics = BuildModeStatistics(cardId, "ClassMatch")
         };
 
         return Task.FromResult(summary);
+    }
+
+    /// <summary>
+    /// 分模式累计明细：直接从对局历史 + 我方/敌方被击坠数现算，
+    /// 供战绩页「詳細戦績」在 店内 / 排位 两个分区显示。
+    /// </summary>
+    private BattleModeStatistics BuildModeStatistics(int cardId, string modePrefix)
+    {
+        var battles = _context.BattleHistoryDbSet
+            .AsNoTracking()
+            .Where(x => x.CardId == cardId && x.BattleMode.StartsWith(modePrefix))
+            .Select(x => new
+            {
+                x.Id,
+                x.IsWin,
+                x.NoDamageFlag,
+                x.CompleteDownFlag,
+                x.PerfectWinFlag,
+                x.ConsecutiveWinCount
+            })
+            .ToList();
+
+        if (battles.Count == 0)
+        {
+            return new BattleModeStatistics();
+        }
+
+        var battleIds = battles.Select(x => x.Id).ToList();
+
+        var selfDownNum = (uint) (_context.BattleSelfDbSet
+            .AsNoTracking()
+            .Where(x => x.CardId == cardId && battleIds.Contains(x.BattleHistoryId))
+            .Sum(x => (long?) x.DownNum) ?? 0);
+
+        var enemyDownNum = (uint) (_context.BattleTargetDbSet
+            .AsNoTracking()
+            .Where(x => battleIds.Contains(x.BattleHistoryId))
+            .Sum(x => (long?) x.DownNum) ?? 0);
+
+        return new BattleModeStatistics
+        {
+            EnemyDefeated = enemyDownNum,
+            EnemyLost = selfDownNum,
+            NoDamageBattle = (uint) battles.Count(x => x.NoDamageFlag),
+            AllDestroyBattle = (uint) battles.Count(x => x.CompleteDownFlag),
+            PerfectBattle = (uint) battles.Count(x => x.PerfectWinFlag),
+            TenConsecutiveWin = (uint) battles.Count(x =>
+                x.IsWin && x.ConsecutiveWinCount > 0 && x.ConsecutiveWinCount % 10 == 0)
+        };
     }
 
     private static BattleModeRecord ToRecord(uint? win, uint? lose)

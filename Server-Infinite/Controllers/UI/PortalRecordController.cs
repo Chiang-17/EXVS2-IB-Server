@@ -53,14 +53,14 @@ public class PortalRecordController : ControllerBase
     [HttpGet("battle/day/{accessCode}/{chipId}/{date}")]
     [Produces("application/json")]
     public async Task<ActionResult<PortalResult<List<BattleDayItemView>>>> BattleDay(string accessCode, string chipId,
-        string date)
+        string date, [FromQuery] string? mode)
     {
         var card = await _social.FindCard(accessCode, chipId);
         if (card is null) return NotFound(PortalResult<List<BattleDayItemView>>.Fail("找不到该卡片。"));
 
         if (!DateTime.TryParse(date, out var day)) return BadRequest(PortalResult<List<BattleDayItemView>>.Fail("日期格式不正确。"));
 
-        var rows = await _records.BattleDayItems(card.Id, day);
+        var rows = await _records.BattleDayItems(card.Id, day, mode);
         return Ok(PortalResult<List<BattleDayItemView>>.Ok(rows, "读取成功。"));
     }
 
@@ -111,16 +111,81 @@ public class PortalRecordController : ControllerBase
             : Ok(PortalResult<RouteRecordView>.Ok(record, "读取成功。"));
     }
 
+    // ---------------------------------------------------------------- VS.ルートバトル設定
+
+    [HttpGet("route-battle/{accessCode}/{chipId}")]
+    [Produces("application/json")]
+    public async Task<ActionResult<PortalResult<RouteBattleSettingView>>> RouteBattle(string accessCode, string chipId)
+    {
+        var card = await _social.FindCard(accessCode, chipId);
+        if (card is null) return NotFound(PortalResult<RouteBattleSettingView>.Fail("找不到该卡片。"));
+
+        return Ok(PortalResult<RouteBattleSettingView>.Ok(await _records.RouteBattleSettings(card.Id), "读取成功。"));
+    }
+
+    [HttpPost("route-battle")]
+    [Produces("application/json")]
+    public async Task<ActionResult<PortalResult<RouteBattleSettingView>>> SaveRouteBattle(
+        [FromBody] RouteBattleSettingRequest request)
+    {
+        var card = await _social.FindCard(request.AccessCode, request.ChipId);
+        if (card is null) return NotFound(PortalResult<RouteBattleSettingView>.Fail("找不到该卡片。"));
+
+        var view = await _records.UpsertRouteBattleSettings(card.Id, new RouteBattleSettingUpdate
+        {
+            PartnerMobileSuitId = request.PartnerMobileSuitId,
+            BurstType = request.BurstType,
+            UseOptions = request.UseOptions,
+            BattleOption1 = request.BattleOption1,
+            BattleOption2 = request.BattleOption2,
+            BattleOption3 = request.BattleOption3
+        });
+
+        return Ok(PortalResult<RouteBattleSettingView>.Ok(view, "已保存。"));
+    }
+
+    // ---------------------------------------------------------------- 回放设置
+
+    [HttpGet("replay-config/{accessCode}/{chipId}")]
+    [Produces("application/json")]
+    public async Task<ActionResult<PortalResult<ReplayConfigView>>> ReplayConfig(string accessCode, string chipId)
+    {
+        var card = await _social.FindCard(accessCode, chipId);
+        if (card is null) return NotFound(PortalResult<ReplayConfigView>.Fail("找不到该卡片。"));
+
+        return Ok(PortalResult<ReplayConfigView>.Ok(await _records.ReplayConfig(card.Id), "读取成功。"));
+    }
+
+    [HttpPost("replay-config")]
+    [Produces("application/json")]
+    public async Task<ActionResult<PortalResult<ReplayConfigView>>> SaveReplayConfig(
+        [FromBody] ReplayConfigRequest request)
+    {
+        var card = await _social.FindCard(request.AccessCode, request.ChipId);
+        if (card is null) return NotFound(PortalResult<ReplayConfigView>.Fail("找不到该卡片。"));
+
+        var view = await _records.UpsertReplayConfig(card.Id, new ReplayConfigUpdate
+        {
+            View1 = request.View1,
+            View2Player = request.View2Player,
+            UseCustomizeBgmFlag = request.UseCustomizeBgmFlag,
+            Timeline = request.Timeline,
+            HideName = request.HideName
+        });
+
+        return Ok(PortalResult<ReplayConfigView>.Ok(view, "已保存。"));
+    }
+
     // ---------------------------------------------------------------- 练习成绩
 
     [HttpGet("practice/{accessCode}/{chipId}")]
     [Produces("application/json")]
-    public async Task<ActionResult<PortalResult<List<PracticeRecordView>>>> Practice(string accessCode, string chipId)
+    public async Task<ActionResult<PortalResult<PracticeCourseView>>> Practice(string accessCode, string chipId)
     {
         var card = await _social.FindCard(accessCode, chipId);
-        if (card is null) return NotFound(PortalResult<List<PracticeRecordView>>.Fail("找不到该卡片。"));
+        if (card is null) return NotFound(PortalResult<PracticeCourseView>.Fail("找不到该卡片。"));
 
-        return Ok(PortalResult<List<PracticeRecordView>>.Ok(await _records.PracticeRecords(card.Id), "读取成功。"));
+        return Ok(PortalResult<PracticeCourseView>.Ok(await _records.PracticeCourse(card.Id), "读取成功。"));
     }
 
     [HttpPost("practice")]
@@ -170,7 +235,9 @@ public class PortalRecordController : ControllerBase
             OpenSkillPointInfo = request.OpenSkillPointInfo,
             OpenRecord = request.OpenRecord,
             OpenEchelon = request.OpenEchelon,
-            RandomStickerPose = request.RandomStickerPose
+            RandomStickerPose = request.RandomStickerPose,
+            RecordDisplayMode = request.RecordDisplayMode,
+            OpenFriendInfo = request.OpenFriendInfo
         });
 
         return Ok(ok ? PortalResult<object>.Ok(new { }, message) : PortalResult<object>.Fail(message));
@@ -190,8 +257,35 @@ public class PortalRecordController : ControllerBase
 
 // ---------------------------------------------------------------- 请求体
 
-public class PracticeRequest : CardCredentialRequest
+public class ReplayConfigRequest : CardCredentialRequest
 {
+    public uint View1 { get; set; }
+
+    public uint View2Player { get; set; }
+
+    public uint UseCustomizeBgmFlag { get; set; }
+
+    public uint Timeline { get; set; }
+
+    public uint HideName { get; set; }
+}
+
+public class RouteBattleSettingRequest : CardCredentialRequest
+{
+    public uint PartnerMobileSuitId { get; set; }
+
+    public uint BurstType { get; set; }
+
+    public bool UseOptions { get; set; }
+
+    public uint BattleOption1 { get; set; }
+
+    public uint BattleOption2 { get; set; }
+
+    public uint BattleOption3 { get; set; }
+}
+
+public class PracticeRequest : CardCredentialRequest{
     public uint CourseId { get; set; }
 
     public uint? Score { get; set; }
@@ -214,6 +308,10 @@ public class PrivacyRequest : CardCredentialRequest
     public bool? OpenEchelon { get; set; }
 
     public bool? RandomStickerPose { get; set; }
+
+    public uint? RecordDisplayMode { get; set; }
+
+    public bool? OpenFriendInfo { get; set; }
 }
 
 public class ArchiveRequest : CardCredentialRequest

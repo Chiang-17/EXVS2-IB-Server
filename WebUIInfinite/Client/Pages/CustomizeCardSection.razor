@@ -35,6 +35,15 @@ else
                 EnableImagePreview="@EnableImagePreview" />
             break;
 
+        case "leveldisplay":
+            <WebUIInfinite.Client.Pages.Components.Customize.CustomizeGeneralInfo
+                Part="leveldisplay"
+                CustomizeCardContext="@_customizeCardContext"
+                ProgressContext="@_progressContext"
+                SaveTask="() => _basicProfileSaver.Save(_customizeCardContext, _progressContext, Snackbar, StateHasChanged)"
+                EnableImagePreview="@EnableImagePreview" />
+            break;
+
         case "quickstart":
             <WebUIInfinite.Client.Pages.Components.Customize.CustomizeGeneralInfo
                 Part="quickstart"
@@ -113,7 +122,8 @@ else
             <WebUIInfinite.Client.Pages.Components.Customize.CustomizeTrainingProfile
                 CustomizeCardContext="@_customizeCardContext"
                 ProgressContext="@_progressContext"
-                SaveTask="() => _TrainingProfileSaver.Save(_customizeCardContext, _progressContext, Snackbar, StateHasChanged)" />
+                SaveTask="() => _TrainingProfileSaver.Save(_customizeCardContext, _progressContext, Snackbar, StateHasChanged)"
+                OnSubViewChanged="@(hidden => _hideSectionBack = hidden)" />
             break;
 
         case "navi":
@@ -172,6 +182,17 @@ else
                 SaveTask="() => _gamepadConfigSaver.Save(_customizeCardContext, _progressContext, Snackbar, StateHasChanged)" />
             break;
 
+        case "replayconfig":
+            <WebUIInfinite.Client.Pages.Components.Customize.CustomizeReplayConfig ChipId="@ChipId" />
+            break;
+
+        case "routebattle":
+            <WebUIInfinite.Client.Pages.Components.Customize.CustomizeRouteBattle
+                ChipId="@ChipId"
+                CustomizeCardContext="@_customizeCardContext"
+                OnSubViewChanged="@(hidden => _hideSectionBack = hidden)" />
+            break;
+
         default:
             <div class="box">
                 <h3><p>Unknown section</p></h3>
@@ -185,7 +206,7 @@ else
         <div class="box">
             <ul>
                 <li class="item">
-                    <a href="@BackHref" class="right-arrow">
+                    <a href="@BackHref" class="left-arrow">
                         <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
                     </a>
                 </li>
@@ -226,15 +247,15 @@ else
 
     private static readonly HashSet<string> _basicSections = new(StringComparer.OrdinalIgnoreCase)
     {
-        "name", "favms", "message", "training", "quickstart", "radar", "marker"
+        "name", "favms", "message", "training", "quickstart", "radar", "marker", "replayconfig"
     };
 
-    private string BackHref => _basicSections.Contains(Section)
-        ? $"Cards/Customize/{ChipId}/basic"
-        : Section is "sticker" or "mssticker"
-            ? $"Cards/Customize/{ChipId}/stickers"
-            : Section == "gamepad"
-                ? "/"
+    private string BackHref => Section is "leveldisplay" or "routebattle" or "gamepad"
+        ? "/"
+        : _basicSections.Contains(Section)
+            ? $"Cards/Customize/{ChipId}/basic"
+            : Section is "sticker" or "mssticker"
+                ? $"Cards/Customize/{ChipId}/stickers"
                 : $"Cards/Customize/{ChipId}/customize";
 
     private string SectionTitle => Section switch
@@ -256,6 +277,9 @@ else
         "stickers" => localizer["s_player_sticker"],
         "mssticker" => localizer["s_ms_sticker"],
         "gamepad" => localizer["s_gamepad"],
+        "routebattle" => localizer["s_route_battle"],
+        "replayconfig" => localizer["s_replay_config"],
+        "leveldisplay" => localizer["s_level_display"],
         _ => localizer["customizationheader"],
     };
 }

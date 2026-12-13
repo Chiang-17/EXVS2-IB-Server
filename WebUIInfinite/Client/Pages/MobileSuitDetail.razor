@@ -1,0 +1,277 @@
+@page "/MobileSuits/{Slug}"
+@using System.Globalization
+@using System.Net.Http.Json
+@using WebUIInfinite.Client.Models
+@using WebUIInfinite.Client.Pages.Components
+@using WebUIInfinite.Client.Services.MS
+@using WebUIInfinite.Client.Services.Name
+@inject HttpClient Http
+@inject IMobileSuitDataService MobileSuitDataService
+@inject INameService NameService
+
+<PageTitle>@(_suit is not null ? DisplayName(_suit) : localizer["s_ms_fighting"])</PageTitle>
+
+<h2><p class="header-title"><span class="category-icon2 ms-type"></span>@localizer["s_ms_fighting"]</p></h2>
+
+@if (_loading)
+{
+    <div class="box">
+        <h3><p class="col-stand fw-b">@localizer["s_ms_fighting"]</p></h3>
+        <ul><li class="item pa-m">Loading...</li></ul>
+    </div>
+}
+else if (_suit is null)
+{
+    <div class="box">
+        <h3><p class="col-stand fw-b">@localizer["s_ms_fighting"]</p></h3>
+        <ul><li class="item pa-m ta-c">未找到该机体详情。</li></ul>
+    </div>
+}
+else
+{
+    var currentForm = CurrentFormation;
+    <div class="box">
+        <h3><p class="fz-ss fw-b">@DisplayName(_suit)</p></h3>
+        <ul>
+            <li class="item pa-m" style="overflow:hidden;">
+                <div class="detail-par-ms-wrap">
+                    @if (!string.IsNullOrWhiteSpace(_suit.MsImage))
+                    {
+                        <div class="detail-ms-img">
+                            <img src="@_suit.MsImage" alt="@DisplayName(_suit)" />
+                        </div>
+                    }
+                    <div class="detail-cost-img pl-m">
+                        <span class="ds-ib va-m @OfficialMobileSuitList.GetCostClass(_suit.Cost)"></span>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(_seriesLogo))
+                    {
+                        <div class="detail-ser-title-img">
+                            <img src="@_seriesLogo" alt="" />
+                        </div>
+                    }
+                    <div class="detail-par-img">
+                        <img src="@PilotImagePath" alt="@DisplayPilot(_suit)" onerror="this.onerror=null;this.src='images/pilots/0_0.webp';" />
+                        <p class="prompt-area mt-ss pa-ss fz-ss ta-c ellipsis">@DisplayPilot(_suit)</p>
+                    </div>
+                    <div class="detail-text">
+                        <div class="ds-fx">
+                            <div class="w50">
+                                <table class="ms_fighting fz-xs">
+                                    <tbody>
+                                        <tr>
+                                            <th class="w40">@(UseZh ? "型号" : "形式型番")</th>
+                                            <td class="w60">@_suit.ModelNumber</td>
+                                        </tr>
+                                        <tr>
+                                            <th class="w40">全高</th>
+                                            <td class="w60">@_suit.Height</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="w50">
+                                <table class="ms_fighting fz-xs">
+                                    <tbody>
+                                        <tr>
+                                            <th class="w40">重量</th>
+                                            <td class="w60">@_suit.Weight</td>
+                                        </tr>
+                                        <tr>
+                                            <th class="w40">所属</th>
+                                            <td class="w60">@TranslateAffiliation(_suit.Affiliation)</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </li>
+
+            @if (_suit.Formations.Count > 0)
+            {
+                <li class="item pa-m">
+                    <div class="ms-form-switcher">
+                        @if (_suit.Formations.Count > 1)
+                        {
+                            <button type="button" class="btn-base ms-form-nav" @onclick="PrevFormation">&lt;</button>
+                        }
+                        <p class="ms-form-title fz-s fw-b col-stand ta-c">@TranslateFormation(currentForm?.Name)</p>
+                        @if (_suit.Formations.Count > 1)
+                        {
+                            <button type="button" class="btn-base ms-form-nav" @onclick="NextFormation">&gt;</button>
+                        }
+                    </div>
+                    @if (_suit.Formations.Count > 1)
+                    {
+                        <div class="ms-form-dots mt-ss">
+                            @for (var i = 0; i < _suit.Formations.Count; i++)
+                            {
+                                var idx = i;
+                                <button type="button"
+                                        class="ms-form-dot @(idx == _formIndex ? "active" : "")"
+                                        @onclick="() => _formIndex = idx"></button>
+                            }
+                        </div>
+                    }
+                </li>
+
+                @if (currentForm is not null)
+                {
+                    @foreach (var weapon in currentForm.Weapons)
+                    {
+                        <li class="item pa-m">
+                            <div class="fz-s">
+                                <p class="col-light">@TranslateSlot(weapon.Slot)</p>
+                                <div class="mb-ss pl-m mt-ss">
+                                    <div class="prompt-area ms-weapon-bar">
+                                        <p class="ms-weapon-name">@TranslateWeapon(weapon.Name)</p>
+                                        @if (weapon.CmdIcons.Count > 0)
+                                        {
+                                            <div class="ms-weapon-icons">
+                                                @foreach (var icon in weapon.CmdIcons)
+                                                {
+                                                    <img src="@icon" alt="" />
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                    }
+                }
+            }
+        </ul>
+    </div>
+}
+
+<div class="box">
+    <ul>
+        <li class="item">
+            <a href="MobileSuits" class="left-arrow">
+                <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
+            </a>
+        </li>
+    </ul>
+</div>
+
+@code {
+    [Parameter]
+    public string Slug { get; set; } = string.Empty;
+
+    private static MsFightingCatalog? _cachedCatalog;
+    private static MsFightingLocalization? _cachedZh;
+
+    private bool _loading = true;
+    private MsFightingSuit? _suit;
+    private string _seriesLogo = string.Empty;
+    private int _formIndex;
+
+    private static bool UseZh =>
+        !CultureInfo.CurrentUICulture.Name.StartsWith("ja", StringComparison.OrdinalIgnoreCase);
+
+    private MsFightingFormation? CurrentFormation =>
+        _suit is { Formations.Count: > 0 }
+            ? _suit.Formations[Math.Clamp(_formIndex, 0, _suit.Formations.Count - 1)]
+            : null;
+
+    private string PilotImagePath => _suit is { MsId: > 0 }
+        ? $"images/pilots/{_suit.MsId}_0.webp"
+        : "images/pilots/0_0.webp";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _formIndex = 0;
+        await MobileSuitDataService.InitializeAsync();
+        try
+        {
+            _cachedCatalog ??= await Http.GetFromJsonAsync<MsFightingCatalog>("data/ms_fighting.json") ?? new();
+            if (_cachedZh is null)
+            {
+                try
+                {
+                    _cachedZh = await Http.GetFromJsonAsync<MsFightingLocalization>("data/ms_fighting_zh.json") ?? new();
+                }
+                catch
+                {
+                    _cachedZh = new();
+                }
+            }
+
+            _suit = _cachedCatalog.Suits.FirstOrDefault(s =>
+                string.Equals(s.Slug, Slug, StringComparison.OrdinalIgnoreCase) ||
+                (uint.TryParse(Slug, out var id) && id > 0 && s.MsId == id));
+
+            if (_suit is not null)
+            {
+                _seriesLogo = _cachedCatalog.Series
+                    .FirstOrDefault(ser => ser.SeriesId == _suit.SeriesId)?.Logo ?? string.Empty;
+            }
+        }
+        catch
+        {
+            _suit = null;
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private static string TranslateSlot(string slot) =>
+        UseZh && _cachedZh is not null && _cachedZh.Slots.TryGetValue(slot, out var zh) && !string.IsNullOrWhiteSpace(zh)
+            ? zh : slot;
+
+    private static string TranslateAffiliation(string aff) =>
+        UseZh && _cachedZh is not null && _cachedZh.Affiliations.TryGetValue(aff, out var zh) && !string.IsNullOrWhiteSpace(zh)
+            ? zh : aff;
+
+    private static string TranslateFormation(string? form) =>
+        UseZh && !string.IsNullOrEmpty(form) && _cachedZh is not null && _cachedZh.Formations.TryGetValue(form, out var zh) && !string.IsNullOrWhiteSpace(zh)
+            ? zh : (form ?? string.Empty);
+
+    private static string TranslateWeapon(string weapon) =>
+        UseZh && _cachedZh is not null && _cachedZh.Weapons.TryGetValue(weapon, out var zh) && !string.IsNullOrWhiteSpace(zh)
+            ? zh : weapon;
+
+    private string DisplayName(MsFightingSuit suit)
+    {
+        if (suit.MsId > 0)
+        {
+            var local = NameService.GetMobileSuitName(suit.MsId);
+            if (!string.IsNullOrWhiteSpace(local) && local != "-" && local != "?")
+            {
+                return local;
+            }
+        }
+        return suit.NameJp;
+    }
+
+    private string DisplayPilot(MsFightingSuit suit)
+    {
+        if (suit.MsId > 0)
+        {
+            var local = NameService.GetMobileSuitPilotName(suit.MsId);
+            if (!string.IsNullOrWhiteSpace(local) && local != "-" && local != "?")
+            {
+                return local;
+            }
+        }
+        return suit.PilotJp;
+    }
+
+    private void PrevFormation()
+    {
+        if (_suit is not { Formations.Count: > 1 }) return;
+        _formIndex = (_formIndex - 1 + _suit.Formations.Count) % _suit.Formations.Count;
+    }
+
+    private void NextFormation()
+    {
+        if (_suit is not { Formations.Count: > 1 }) return;
+        _formIndex = (_formIndex + 1) % _suit.Formations.Count;
+    }
+}

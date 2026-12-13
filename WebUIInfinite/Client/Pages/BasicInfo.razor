@@ -1,7 +1,7 @@
 @page "/Cards/Customize/{ChipId}/basic"
 @inherits CustomizeCardPageBase
 
-<PageTitle>基本情報</PageTitle>
+<PageTitle>@localizer["s_basic_info"]</PageTitle>
 
 @if (_errorMessage is not null)
 {
@@ -60,13 +60,18 @@ else
                     <p class="fz-l fw-b col-stand pa-s">@localizer["s_marker"]</p>
                 </a>
             </li>
+            <li class="item">
+                <a href="Cards/Customize/@ChipId/replayconfig" class="right-arrow">
+                    <p class="fz-l fw-b col-stand pa-s">@localizer["s_replay_config"]</p>
+                </a>
+            </li>
         </ul>
     </div>
 
     <div class="box">
         <ul>
             <li class="item">
-                <a href="/" class="right-arrow">
+                <a href="/" class="left-arrow">
                     <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
                 </a>
             </li>

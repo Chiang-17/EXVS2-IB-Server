@@ -14,6 +14,11 @@
     <h3><p>@localizer["login"]</p></h3>
     <ul>
         <li class="pa-m">
+            <span class="official-label">Chip ID</span>
+            <input class="official-input" placeholder="Chip ID"
+                   @bind="ChipId" @bind:event="oninput" />
+        </li>
+        <li class="pa-m">
             <span class="official-label">Access Code</span>
             <input class="official-input" placeholder="Access Code"
                    @bind="AccessCode" @bind:event="oninput" />
@@ -40,7 +45,7 @@
 <div class="box">
     <ul>
         <li class="item">
-            <a href="/" class="right-arrow">
+            <a href="/" class="left-arrow">
                 <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
             </a>
         </li>
@@ -51,41 +56,23 @@
     [Inject]
     private IJSRuntime _jsRuntime { get; set; }
 
-    private string AccessCode { get; set; } = "";
+    private string ChipId { get; set; } = "";
 
-    private BareboneCardProfile _cardProfile = new BareboneCardProfile()
-    {
-        CardId = 0,
-        ChipId = "",
-        UserName = ""
-    };
+    private string AccessCode { get; set; } = "";
 
     protected override async Task OnInitializedAsync()
     {
+        ChipId = "";
         AccessCode = "";
-        _cardProfile = new BareboneCardProfile()
-        {
-            CardId = 0,
-            ChipId = "",
-            UserName = ""
-        };
         await _jsRuntime.InvokeVoidAsync("accessCode.set", AccessCode);
     }
 
     private async Task Login()
     {
-        if (AccessCode == "")
-        {
-            Snackbar.Add(localizer["invalid_user_login"], Severity.Error);
-            return;
-        }
+        var chipId = ChipId.Trim();
+        var accessCode = AccessCode.Trim();
 
-        var cardProfileResponse = await Http.GetFromJsonAsync<BareboneCardProfile>($"ui/card/getBy/{AccessCode}");
-        cardProfileResponse.ThrowIfNull();
-
-        _cardProfile = cardProfileResponse;
-
-        if (_cardProfile.CardId == 0)
+        if (string.IsNullOrEmpty(chipId) || string.IsNullOrEmpty(accessCode))
         {
             Snackbar.Add(localizer["invalid_user_login"], Severity.Error);
             return;
@@ -93,9 +80,9 @@
 
         var authRequest = new CardAuthorizationRequest
         {
-            CardId = _cardProfile.CardId,
-            ChipId = _cardProfile.ChipId,
-            AccessCode = AccessCode
+            CardId = 0,
+            ChipId = chipId,
+            AccessCode = accessCode
         };
 
         var response = await Http.PostAsJsonAsync($"ui/card/authorize", authRequest);
@@ -108,7 +95,7 @@
             return;
         }
 
-        await _jsRuntime.InvokeVoidAsync("accessCode.set", AccessCode);
+        await _jsRuntime.InvokeVoidAsync("accessCode.set", accessCode);
 
         NavManager.NavigateTo("/");
     }

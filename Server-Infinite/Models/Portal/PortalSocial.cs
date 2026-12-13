@@ -69,6 +69,26 @@ public class PortalGroupMember : BaseEntity
     public PortalGroup Group { get; set; } = null!;
 }
 
+/// <summary>网站好友关系。RequesterCardId 发起申请，Status 0 = 待接受，1 = 已接受。</summary>
+[Table("exvs2ob_portal_friend")]
+[Index(nameof(RequesterCardId), nameof(TargetCardId), IsUnique = true)]
+[Index(nameof(TargetCardId))]
+public class PortalFriend : BaseEntity
+{
+    [Key]
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+    public int Id { get; set; }
+
+    [Required]
+    public int RequesterCardId { get; set; }
+
+    [Required]
+    public int TargetCardId { get; set; }
+
+    /// <summary>0 = 待接受，1 = 已接受。</summary>
+    public uint Status { get; set; } = 0;
+}
+
 /// <summary>网站站内信（目前用于战队事件通知）。</summary>
 [Table("exvs2ob_portal_mail")]
 [Index(nameof(CardId), nameof(IsRead))]

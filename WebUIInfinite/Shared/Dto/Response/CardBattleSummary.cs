@@ -76,6 +76,31 @@ public class PlayerBattleStatisticRecord
 }
 
 /// <summary>
+/// 分模式（店内 / 排位）的累计明细，按 <c>exvs2ob_battle_history</c> 现算，
+/// 对应官方战绩页的「詳細戦績」六项。
+/// </summary>
+public class BattleModeStatistics
+{
+    /// <summary>击破敌机总数（敌机被击坠数合计）。</summary>
+    public uint EnemyDefeated { get; set; } = 0;
+
+    /// <summary>被击破数（自己被打倒的次数合计）。</summary>
+    public uint EnemyLost { get; set; } = 0;
+
+    /// <summary>无伤场数。</summary>
+    public uint NoDamageBattle { get; set; } = 0;
+
+    /// <summary>全机体击破场数。</summary>
+    public uint AllDestroyBattle { get; set; } = 0;
+
+    /// <summary>完胜场数。</summary>
+    public uint PerfectBattle { get; set; } = 0;
+
+    /// <summary>十连胜达成次数（按对局记录里的连胜计数推算）。</summary>
+    public uint TenConsecutiveWin { get; set; } = 0;
+}
+
+/// <summary>
 /// 单个机体在本卡上的累计战绩与熟练度。
 /// </summary>
 public class MobileSuitBattleRecord
@@ -140,6 +165,12 @@ public class CardBattleSummary
 
     /// <summary>卡片级别累计明细。</summary>
     public PlayerBattleStatisticRecord Statistics { get; set; } = new();
+
+    /// <summary>店内对战（Offline*）的累计明细。</summary>
+    public BattleModeStatistics OfflineStatistics { get; set; } = new();
+
+    /// <summary>排位对战（ClassMatch*）的累计明细。</summary>
+    public BattleModeStatistics ClassMatchStatistics { get; set; } = new();
 
     /// <summary>使用过的机体，按对战场数、熟练度降序。</summary>
     public List<MobileSuitBattleRecord> MobileSuits { get; set; } = new();

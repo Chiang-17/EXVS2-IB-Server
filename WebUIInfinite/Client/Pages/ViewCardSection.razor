@@ -36,13 +36,18 @@ else if (_summary is not null)
     }
 
     <h2><p class="header-title"><span class="category-icon result"></span>@SectionTitle</p></h2>
-
     @if (IsMobileSuitSection)
     {
         <div class="box">
             <h3><p class="col-stand fw-b">@localizer["card_stats_mobile_suits"]</p></h3>
             <ul>
                 <li class="item pa-m">
+                    @if (MsSource.Count == 0)
+                    {
+                        <p class="official-stat-note">@localizer["card_stats_no_data"]</p>
+                    }
+                    else
+                    {
                     <table class="official-table official-table-clickable official-table-fixed">
                         <colgroup>
                             <col style="width:42%" />
@@ -85,14 +90,12 @@ else if (_summary is not null)
                             }
                         </tbody>
                     </table>
+                    }
 
                     @if (MsPageCount > 1)
                     {
-                        <div class="official-pager">
-                            <button class="btn-base thin" disabled="@(_msPage <= 1)" @onclick="MsPrev">‹</button>
-                            <span class="official-pager-info">@_msPage / @MsPageCount</span>
-                            <button class="btn-base thin" disabled="@(_msPage >= MsPageCount)" @onclick="MsNext">›</button>
-                        </div>
+                        <WebUIInfinite.Client.Pages.Components.SnowPager
+                            Page="_msPage" PageCount="MsPageCount" PageChanged="OnMsPageChanged" />
                     }
                 </li>
             </ul>
@@ -168,7 +171,7 @@ else if (_summary is not null)
     <div class="box">
         <ul>
             <li class="item">
-                <a href="Cards/ViewDetail/@ChipId" class="right-arrow">
+                <a href="Cards/ViewDetail/@ChipId" class="left-arrow">
                     <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
                 </a>
             </li>
@@ -185,6 +188,10 @@ else if (_summary is not null)
     [Parameter]
     public string Section { get; set; } = string.Empty;
 
+    /// <summary>机体别战绩的模式过滤：classmatch / offline（仅 ms 分区使用）。</summary>
+    [SupplyParameterFromQuery(Name = "mode")]
+    public string? MsMode { get; set; }
+
     private CardBattleSummary? _summary;
 
     private CardBattlePeriodSummary? _periods;
@@ -193,6 +200,8 @@ else if (_summary is not null)
 
     private List<BattleHistorySummary> _histories = new();
 
+    private List<MobileSuitBattleRecord> _msRecords = new();
+
     private BattleRecordStats? _stats;
 
     private bool _loading = true;
@@ -200,6 +209,9 @@ else if (_summary is not null)
     private string? _error;
 
     private int _msPage = 1;
+
+    private string? NormalizedMsMode =>
+        string.IsNullOrWhiteSpace(MsMode) ? null : MsMode.Trim().ToLowerInvariant();
 
     private string NormalizedSection => (Section ?? string.Empty).ToLowerInvariant();
 
@@ -222,20 +234,29 @@ else if (_summary is not null)
     {
         "classmatch" => localizer["battle_records_classmatch_title"],
         "offline" => localizer["battle_records_offline_title"],
-        "ms" or "mobilesuit" => localizer["battle_records_tab_mobile_suit"],
+        "ms" or "mobilesuit" => NormalizedMsMode switch
+        {
+            "classmatch" => localizer["results_ms_classmatch_title"],
+            "offline" => localizer["results_ms_offline_title"],
+            _ => localizer["battle_records_tab_mobile_suit"]
+        },
         _ => localizer["battle_records_overall_title"]
     };
 
     private BattleRecordStats CurrentStats =>
         _stats ??= BattleRecordStatsFactory.Build(_summary, _histories, CurrentScope, ResolveCost, _periods);
 
+    /// <summary>机体列表：带 ?mode= 时用按模式现算的结果，否则用累计统计。</summary>
+    private List<MobileSuitBattleRecord> MsSource =>
+        NormalizedMsMode is null
+            ? _summary?.MobileSuits ?? new List<MobileSuitBattleRecord>()
+            : _msRecords;
+
     private int MsPageCount =>
-        _summary is null ? 1 : Math.Max(1, (int) Math.Ceiling(_summary.MobileSuits.Count / (double) MsPageSize));
+        Math.Max(1, (int) Math.Ceiling(MsSource.Count / (double) MsPageSize));
 
     private IEnumerable<MobileSuitBattleRecord> MsPageItems =>
-        _summary is null
-            ? Enumerable.Empty<MobileSuitBattleRecord>()
-            : _summary.MobileSuits.Skip((_msPage - 1) * MsPageSize).Take(MsPageSize);
+        MsSource.Skip((_msPage - 1) * MsPageSize).Take(MsPageSize);
 
     protected override async Task OnInitializedAsync()
     {
@@ -264,6 +285,13 @@ else if (_summary is not null)
             _histories = await Http.GetFromJsonAsync<List<BattleHistorySummary>>(
                              $"ui/battle-history/get-recent-battle-histories/{code}/{ChipId}")
                          ?? new List<BattleHistorySummary>();
+
+            if (IsMobileSuitSection && NormalizedMsMode is { } msMode)
+            {
+                _msRecords = await Http.GetFromJsonAsync<List<MobileSuitBattleRecord>>(
+                                 $"ui/card/getMobileSuitRecords/{code}?mode={Uri.EscapeDataString(msMode)}")
+                             ?? new List<MobileSuitBattleRecord>();
+            }
         }
         catch (Exception e)
         {
@@ -283,21 +311,7 @@ else if (_summary is not null)
         Nav.NavigateTo($"Cards/ViewDetail/{ChipId}/ms/{mobileSuitId}");
     }
 
-    private void MsPrev()
-    {
-        if (_msPage > 1)
-        {
-            _msPage--;
-        }
-    }
-
-    private void MsNext()
-    {
-        if (_msPage < MsPageCount)
-        {
-            _msPage++;
-        }
-    }
+    private void OnMsPageChanged(int page) => _msPage = page;
 
     private static string FormatRate(double rate) => $"{rate:0.00}%";
 

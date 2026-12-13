@@ -1,0 +1,91 @@
+@page "/Group/Token"
+@using WebUIInfinite.Client.Models
+@using WebUIInfinite.Shared.Dto.Response
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+<PageTitle>@localizer["group_token_title"]</PageTitle>
+
+<h2><p class="header-title"><span class="category-icon friend"></span>@localizer["group_token_title"]</p></h2>
+
+@if (_message is not null)
+{
+    <div class="box"><ul><li class="item pa-m">@_message</li></ul></div>
+}
+
+<div class="box">
+    <ul>
+        <li class="item pa-m">
+            <p class="fz-s mb-m">@localizer["group_token_hint"]</p>
+            <button type="button" class="btn-base w100" @onclick="GenerateAsync">@localizer["group_token_generate"]</button>
+        </li>
+        @if (_token is not null)
+        {
+            <li class="item pa-m">
+                <p class="fz-s">@localizer["group_token_value"]</p>
+                <p class="prompt-area fz-m fw-b" style="word-break:break-all;">@_token.Token</p>
+                <p class="fz-xs col-sub">@localizer["group_token_expires"] @_token.ExpiresAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</p>
+            </li>
+        }
+    </ul>
+</div>
+
+<div class="box">
+    <ul>
+        <li class="item">
+            <a href="Social/team" class="left-arrow">
+                <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
+            </a>
+        </li>
+    </ul>
+</div>
+
+@code {
+    private string _accessCode = string.Empty;
+
+    private string _chipId = string.Empty;
+
+    private string? _message;
+
+    private PortalTokenView? _token;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _accessCode = await JS.InvokeAsync<string>("accessCode.get");
+
+        if (string.IsNullOrEmpty(_accessCode)) return;
+
+        var card = await Http.GetFromJsonAsync<BareboneCardProfile>($"ui/card/getBy/{_accessCode}");
+        _chipId = card?.ChipId ?? string.Empty;
+    }
+
+    private async Task GenerateAsync()
+    {
+        _message = null;
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync("ui/portal/token/create", new
+            {
+                AccessCode = _accessCode,
+                ChipId = _chipId,
+                Kind = "group"
+            });
+
+            var result = await response.Content.ReadFromJsonAsync<PortalResult<PortalTokenView>>();
+
+            if (result is { Success: true })
+            {
+                _token = result.Data;
+            }
+            else
+            {
+                _message = result?.Message;
+            }
+        }
+        catch (Exception e)
+        {
+            _message = e.Message;
+        }
+    }
+}

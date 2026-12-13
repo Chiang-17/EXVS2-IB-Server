@@ -3,46 +3,95 @@
 @using WebUIInfinite.Shared.Dto.Response
 @inject HttpClient Http
 @inject IJSRuntime JS
+@inject NavigationManager Nav
 
-<PageTitle>练习成绩</PageTitle>
+<PageTitle>@localizer["results_practice_course"]</PageTitle>
 
-<h2><p class="header-title"><span class="category-icon training"></span>练习成绩</p></h2>
+@if (_loading)
+{
+    <div class="box"><h3><p>Loading...</p></h3><ul><li class="item pa-m">...</li></ul></div>
+}
+else if (_error is not null)
+{
+    <div class="box"><h3><p>Error</p></h3><ul><li class="item pa-m">@_error</li></ul></div>
+}
+else
+{
+    <h2><p class="header-title"><span class="category-icon training"></span>@localizer["results_practice_course"]</p></h2>
 
-<div class="box">
-    <h3><p class="col-stand fw-b">各课程最佳成绩</p></h3>
-    <ul>
-        @if (_records.Count == 0)
-        {
-            <li class="item pa-m">还没有练习记录。游戏内练习模式结算后会自动记录（当前版本尚未接入，可由网站手工登记）。</li>
-        }
-        @foreach (var record in _records)
-        {
+    <!-- プラクティスモード戦績 -->
+    <div class="box">
+        <h3><p class="col-stand fw-b">@localizer["results_practice_mode_title"]</p></h3>
+        <ul>
             <li class="item pa-m">
-                <p class="fw-b">课程 @record.CourseId</p>
-                <p class="fz-xs">
-                    最高分 @record.BestScore.ToString("N0")
-                    · 最快 @Duration(record.BestTimeSeconds)
-                    · 通关 @record.ClearCount 次
-                </p>
+                <div class="ds-fx fx-va-c">
+                    <div class="w50 pa-s ta-l">
+                        <p class="col-sub fz-s">@localizer["results_practice_total_high"]</p>
+                        <div class="ta-r fz-ll fw-b mb-ss">@Course.TotalHighScore.ToString("N0")</div>
+                    </div>
+                    <div class="w50 pa-s ta-l">
+                        <p class="col-sub fz-s">@localizer["results_practice_clear_count"]</p>
+                        <div class="ta-r fz-ll fw-b mb-ss">@Course.ClearCount</div>
+                    </div>
+                </div>
+                <div class="ds-fx fx-va-c">
+                    <div class="w50 pa-s ta-l">
+                        <p class="col-sub fz-s">@localizer["results_practice_all_s"]</p>
+                        <div class="ta-r fz-ll fw-b mb-ss">@Course.AllSClearCount</div>
+                    </div>
+                </div>
+                @if (Course.Scenes.Count == 0)
+                {
+                    <p class="official-stat-note fz-xs">@localizer["results_practice_empty"]</p>
+                }
             </li>
-        }
-    </ul>
-</div>
+        </ul>
+    </div>
 
-<div class="box">
-    <ul>
-        <li class="item">
-            <a href="Records" class="right-arrow"><p class="fz-l fw-b col-stand pa-s">返回对局记录</p></a>
-        </li>
-    </ul>
-</div>
+    <!-- 各シーン戦績 -->
+    <div class="box">
+        <h3><p class="col-stand fw-b">@localizer["results_practice_scene_title"]</p></h3>
+        <ul>
+            @foreach (var seq in SceneSeqs)
+            {
+                <li class="item pa-m">
+                    <p class="fw-b ta-l">@localizer["results_practice_scene", seq]</p>
+                    <div class="ds-fx fx-va-c">
+                        <div class="w50 pa-s ta-l">
+                            <p class="col-sub fz-s">@localizer["results_practice_scene_high"]</p>
+                            <div class="ta-r fz-ll fw-b mb-ss">@ScoreFor(seq).ToString("N0")</div>
+                        </div>
+                    </div>
+                </li>
+            }
+        </ul>
+    </div>
+
+    <div class="box">
+        <ul>
+            <li class="item">
+                <a href="Cards/ViewDetail/@_chipId" class="left-arrow"><p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p></a>
+            </li>
+        </ul>
+    </div>
+}
 
 @code {
     private bool _loading = true;
 
     private string? _error;
 
-    private List<PracticeRecordView> _records = new();
+    private string _chipId = string.Empty;
+
+    private PracticeCourseView _course = new();
+
+    private PracticeCourseView Course => _course;
+
+    /// <summary>固定显示 1~6，数据里出现过的场景号也并进来。</summary>
+    private IEnumerable<uint> SceneSeqs =>
+        Enumerable.Range(1, 6).Select(seq => (uint) seq)
+            .Union(Course.Scenes.Select(scene => scene.SceneSeq))
+            .OrderBy(seq => seq);
 
     protected override async Task OnInitializedAsync()
     {
@@ -52,8 +101,7 @@
 
             if (string.IsNullOrEmpty(accessCode))
             {
-                _error = "请先登录卡片。";
-                _loading = false;
+                Nav.NavigateTo("SingularCardLogin");
                 return;
             }
 
@@ -66,10 +114,12 @@
                 return;
             }
 
-            var result = await Http.GetFromJsonAsync<PortalResult<List<PracticeRecordView>>>(
-                $"ui/portal/practice/{Uri.EscapeDataString(accessCode)}/{Uri.EscapeDataString(card.ChipId)}");
+            _chipId = card.ChipId;
 
-            _records = result?.Data ?? new List<PracticeRecordView>();
+            var result = await Http.GetFromJsonAsync<PortalResult<PracticeCourseView>>(
+                $"ui/portal/practice/{Uri.EscapeDataString(accessCode)}/{Uri.EscapeDataString(_chipId)}");
+
+            _course = result?.Data ?? new PracticeCourseView();
         }
         catch (Exception e)
         {
@@ -79,5 +129,6 @@
         _loading = false;
     }
 
-    private static string Duration(uint seconds) => seconds == 0 ? "-" : $"{seconds / 60}:{seconds % 60:00}";
+    private uint ScoreFor(uint sceneSeq) =>
+        Course.Scenes.FirstOrDefault(scene => scene.SceneSeq == sceneSeq)?.BestScore ?? 0;
 }

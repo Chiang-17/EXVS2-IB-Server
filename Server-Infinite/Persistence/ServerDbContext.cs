@@ -123,7 +123,17 @@ namespace ServerInfinite.Persistence
 
     public DbSet<PortalToken> PortalTokenDbSet { get; set; }
 
+    public DbSet<PortalFriend> PortalFriendDbSet { get; set; } = null!;
+
     public DbSet<PortalPracticeRecord> PortalPracticeRecordDbSet { get; set; }
+
+    public DbSet<PracticeSceneRecord> PracticeSceneRecordDbSet { get; set; }
+
+    public DbSet<PracticeSummaryRecord> PracticeSummaryRecordDbSet { get; set; }
+
+    public DbSet<RouteBattleSetting> RouteBattleSettingDbSet { get; set; }
+
+    public DbSet<ReplayConfig> ReplayConfigDbSet { get; set; } = null!;
         
         
         // Online Class Match Percentile Views

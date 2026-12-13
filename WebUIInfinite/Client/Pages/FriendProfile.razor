@@ -1,0 +1,236 @@
+@page "/Friend/Profile/{PartnerCardId:int}"
+@using WebUIInfinite.Client.Models
+@using WebUIInfinite.Client.Pages.Components
+@using WebUIInfinite.Shared.Dto.Response
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+
+<PageTitle>队伍资料</PageTitle>
+
+<h2><p class="header-title"><span class="category-icon friend"></span>@localizer["s_friend_group"]</p></h2>
+
+@if (_loading)
+{
+    <div class="box"><h3><p>Loading...</p></h3><ul><li class="item pa-m">...</li></ul></div>
+}
+else if (_team is null)
+{
+    <div class="box">
+        <ul><li class="item pa-m">@(_error ?? "未找到该好友搭档。")</li></ul>
+    </div>
+    <div class="box">
+        <ul>
+            <li class="item">
+                <a href="Social/friend" class="left-arrow">
+                    <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
+                </a>
+            </li>
+        </ul>
+    </div>
+}
+else
+{
+    <div class="box">
+        <ul>
+            <li class="item pa-m">
+                <OfficialTeamCard
+                    PartnerMsId="@_team.PartnerMsId"
+                    PartnerName="@_team.PartnerName"
+                    PlayerLevel="@_team.PartnerPlayerLevel"
+                    BadgeId="@_team.PartnerBadgeId"
+                    OpenPlayerLevel="@_team.PartnerOpenPlayerLevel"
+                    SoloClassId="@_team.PartnerSoloClassId"
+                    SoloGrade="@_team.PartnerSoloGrade"
+                    TeamClassId="@_team.PartnerTeamClassId"
+                    TeamGrade="@_team.PartnerTeamGrade"
+                    PartnerWin="@_team.PartnerWin"
+                    PartnerLose="@_team.PartnerLose"
+                    LastPlayedAt="@_team.LastPlayedAt"
+                    TeamName="@_team.TeamName"
+                    TeamWin="@_team.TeamWin"
+                    TeamLose="@_team.TeamLose"
+                    OnlineTag="@_team.OnlineTag"
+                    GroupTagPoint="@_team.GroupTagPoint"
+                    IsGroup="false" />
+            </li>
+        </ul>
+    </div>
+
+    <div class="box">
+        <h3><p class="col-stand fw-b">队伍资料</p></h3>
+        <ul>
+            <li class="item pa-m">
+                <h4 class="ds-b w50 mx-auto mb-m sub-caption fz-s">队伍名称</h4>
+                <input type="text"
+                       class="input-txt"
+                       maxlength="12"
+                       placeholder="请输入队伍名称"
+                       @bind="_teamName" />
+                <p class="pt-l pb-l fz-s mt-s">请输入不超过 12 个字符的队伍名称。</p>
+            </li>
+            <li class="item pa-m">
+                <label class="snow-switch">
+                    <input type="checkbox" @bind="_onlineTag" />
+                    <span class="snow-switch-slider"></span>
+                    <span class="fz-s">店外队伍（Online Tag）</span>
+                </label>
+            </li>
+            <li class="item pa-m">
+                <div class="ds-fx">
+                    <button type="button" class="btn-base mr-ss" @onclick="SaveAsync">保存</button>
+                    <button type="button" class="btn-base denial ml-ss" @onclick="() => _showDeleteModal = true">删除</button>
+                </div>
+            </li>
+        </ul>
+    </div>
+
+    <div class="box">
+        <ul>
+            <li class="item">
+                <a href="Social/friend" class="left-arrow">
+                    <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
+                </a>
+            </li>
+        </ul>
+    </div>
+}
+
+@if (_showDeleteModal)
+{
+    <div class="snow-modal-backdrop" @onclick="() => _showDeleteModal = false">
+        <div class="snow-modal-panel" @onclick:stopPropagation="true">
+            <div class="box">
+                <h3><p class="col-stand fw-b">移除成员</p></h3>
+                <ul>
+                    <li class="item pa-m">
+                        <div class="w90 prompt-area mx-auto fz-m fw-b">
+                            <p class="ta-c">请注意，删除后队伍数据将被清除！</p>
+                        </div>
+                    </li>
+                    <li class="item pa-m">
+                        <div class="ds-fx">
+                            <button type="button" class="btn-base mr-ss" @onclick="() => _showDeleteModal = false">取消</button>
+                            <button type="button" class="btn-base denial ml-ss" @onclick="DeleteAsync">确定删除</button>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int PartnerCardId { get; set; }
+
+    private bool _loading = true;
+    private string _accessCode = string.Empty;
+    private string _chipId = string.Empty;
+    private string? _error;
+    private PortalTagTeamView? _team;
+    private string _teamName = string.Empty;
+    private bool _onlineTag;
+    private bool _showDeleteModal;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _accessCode = await JS.InvokeAsync<string>("accessCode.get");
+        if (string.IsNullOrEmpty(_accessCode))
+        {
+            _loading = false;
+            return;
+        }
+
+        var card = await Http.GetFromJsonAsync<BareboneCardProfile>($"ui/card/getBy/{_accessCode}");
+        _chipId = card?.ChipId ?? string.Empty;
+        if (string.IsNullOrEmpty(_chipId))
+        {
+            _loading = false;
+            return;
+        }
+
+        try
+        {
+            var res = await Http.GetFromJsonAsync<PortalResult<PortalTagTeamView>>(
+                $"ui/portal/team/detail/{PartnerCardId}/{Uri.EscapeDataString(_accessCode)}/{Uri.EscapeDataString(_chipId)}");
+            _team = res?.Data;
+            if (_team is not null)
+            {
+                _teamName = _team.TeamName;
+                _onlineTag = _team.OnlineTag;
+            }
+            else
+            {
+                _error = res?.Message;
+            }
+        }
+        catch (Exception e)
+        {
+            _error = e.Message;
+        }
+
+        _loading = false;
+    }
+
+    private async Task SaveAsync()
+    {
+        try
+        {
+            var response = await Http.PostAsJsonAsync("ui/portal/team/update", new
+            {
+                AccessCode = _accessCode,
+                ChipId = _chipId,
+                PartnerCardId = PartnerCardId,
+                TeamName = _teamName,
+                OnlineTag = _onlineTag
+            });
+            var result = await response.Content.ReadFromJsonAsync<PortalResult<object>>();
+            if (result is { Success: true })
+            {
+                if (_team is not null)
+                {
+                    _team.TeamName = _teamName.Trim();
+                    _team.OnlineTag = _onlineTag;
+                }
+                Snackbar.Add(result.Message ?? "保存成功", Severity.Success);
+            }
+            else
+            {
+                Snackbar.Add(result?.Message ?? "保存失败", Severity.Warning);
+            }
+        }
+        catch (Exception e)
+        {
+            Snackbar.Add(e.Message, Severity.Error);
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        try
+        {
+            var response = await Http.PostAsJsonAsync("ui/portal/team/delete", new
+            {
+                AccessCode = _accessCode,
+                ChipId = _chipId,
+                PartnerCardId = PartnerCardId
+            });
+            var result = await response.Content.ReadFromJsonAsync<PortalResult<object>>();
+            if (result is { Success: true })
+            {
+                Snackbar.Add(result.Message ?? "已删除", Severity.Success);
+                Nav.NavigateTo("Social/friend");
+            }
+            else
+            {
+                Snackbar.Add(result?.Message ?? "删除失败", Severity.Warning);
+            }
+        }
+        catch (Exception e)
+        {
+            Snackbar.Add(e.Message, Severity.Error);
+        }
+    }
+}

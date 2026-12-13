@@ -1,0 +1,193 @@
+@page "/Cards/Profile/{ChipId}/settings"
+@using WebUIInfinite.Client.Models
+@using WebUIInfinite.Shared.Dto.Response
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject ISnackbar Snackbar
+
+<PageTitle>@localizer["s_account"]</PageTitle>
+
+<h2><p class="header-title"><span class="category-icon2 profile"></span>@localizer["s_account"]</p></h2>
+
+@if (_loading)
+{
+    <div class="box">
+        <h3><p class="col-stand fw-b">@localizer["s_account"]</p></h3>
+        <ul><li class="item pa-m">Loading...</li></ul>
+    </div>
+}
+else
+{
+    <div class="box">
+        <h3><p class="col-stand fw-b">@localizer["profile_setting_record"]</p></h3>
+        <ul>
+            <li class="item pa-m">
+                <div class="select-box">
+                    <select @bind="_recordDisplayMode">
+                        <option class="select-option" value="0">@localizer["profile_record_total"]</option>
+                        <option class="select-option" value="1">@localizer["profile_record_classmatch"]</option>
+                        <option class="select-option" value="2">@localizer["profile_record_shop"]</option>
+                        <option class="select-option" value="3">@localizer["profile_hide"]</option>
+                    </select>
+                </div>
+            </li>
+        </ul>
+    </div>
+
+    <div class="box">
+        <h3><p class="col-stand fw-b">@localizer["profile_setting_level"]</p></h3>
+        <ul>
+            <li class="item pa-m">
+                <div class="select-box">
+                    <select @bind="_openPlayerLevel">
+                        <option class="select-option" value="0">@localizer["profile_hide"]</option>
+                        <option class="select-option" value="1">@localizer["profile_show"]</option>
+                    </select>
+                </div>
+            </li>
+        </ul>
+    </div>
+
+    <div class="box">
+        <h3><p class="col-stand fw-b">@localizer["profile_setting_team"]</p></h3>
+        <ul>
+            <li class="item pa-m">
+                <div class="select-box">
+                    <select @bind="_openTeamInfo">
+                        <option class="select-option" value="0">@localizer["profile_hide"]</option>
+                        <option class="select-option" value="1">@localizer["profile_show"]</option>
+                    </select>
+                </div>
+            </li>
+        </ul>
+    </div>
+
+    <div class="box">
+        <h3><p class="col-stand fw-b">@localizer["profile_setting_friend"]</p></h3>
+        <ul>
+            <li class="item pa-m">
+                <div class="select-box">
+                    <select @bind="_openFriendInfo">
+                        <option class="select-option" value="0">@localizer["profile_hide"]</option>
+                        <option class="select-option" value="1">@localizer["profile_show"]</option>
+                    </select>
+                </div>
+            </li>
+        </ul>
+    </div>
+
+    <div class="box">
+        <h3><p class="col-stand fw-b">@localizer["profile_setting_qq"]</p></h3>
+        <ul>
+            <li class="item pa-m">
+                <input type="text" class="input-txt mb-m" maxlength="12"
+                       placeholder="@localizer["profile_qq_placeholder"]"
+                       @bind="_contactQq" />
+                <div class="select-box">
+                    <select @bind="_openQq">
+                        <option class="select-option" value="0">@localizer["profile_hide"]</option>
+                        <option class="select-option" value="1">@localizer["profile_show"]</option>
+                    </select>
+                </div>
+            </li>
+        </ul>
+    </div>
+
+    <button type="button" class="btn-base mx-auto w90" @onclick="SaveAsync">@localizer["s_save"]</button>
+
+    <div class="box mt-l">
+        <ul>
+            <li class="item">
+                <a href="Cards/Profile/@ChipId" class="left-arrow">
+                    <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
+                </a>
+            </li>
+        </ul>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public string ChipId { get; set; } = string.Empty;
+
+    private bool _loading = true;
+
+    private string _accessCode = string.Empty;
+
+    private int _recordDisplayMode;
+
+    private int _openPlayerLevel;
+
+    private int _openTeamInfo = 1;
+
+    private int _openFriendInfo = 1;
+
+    private int _openQq;
+
+    private string _contactQq = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _accessCode = await JS.InvokeAsync<string>("accessCode.get");
+
+        if (string.IsNullOrEmpty(_accessCode) || string.IsNullOrEmpty(ChipId))
+        {
+            _loading = false;
+            return;
+        }
+
+        try
+        {
+            var result = await Http.GetFromJsonAsync<PortalResult<PrivacyView>>(
+                $"ui/portal/settings/privacy/{Uri.EscapeDataString(_accessCode)}/{Uri.EscapeDataString(ChipId)}");
+
+            if (result?.Data is { } data)
+            {
+                _recordDisplayMode = (int) data.RecordDisplayMode;
+                _openPlayerLevel = data.OpenEchelon ? 1 : 0;
+                _openTeamInfo = data.OpenGroupInfo ? 1 : 0;
+                _openFriendInfo = data.OpenFriendInfo ? 1 : 0;
+                _openQq = data.OpenEmailInfo ? 1 : 0;
+                _contactQq = data.ContactQq ?? string.Empty;
+            }
+        }
+        catch
+        {
+            // 忽略读取错误，按默认值显示
+        }
+
+        _loading = false;
+    }
+
+    private async Task SaveAsync()
+    {
+        try
+        {
+            var response = await Http.PostAsJsonAsync("ui/portal/settings/privacy", new
+            {
+                AccessCode = _accessCode,
+                ChipId,
+                RecordDisplayMode = (uint) _recordDisplayMode,
+                OpenRecord = _recordDisplayMode != 3,
+                OpenEchelon = _openPlayerLevel == 1,
+                OpenGroupInfo = _openTeamInfo == 1,
+                OpenFriendInfo = _openFriendInfo == 1,
+                OpenEmailInfo = _openQq == 1,
+                ContactQq = _contactQq
+            });
+
+            if (response.IsSuccessStatusCode)
+            {
+                Snackbar.Add("保存成功", Severity.Success);
+            }
+            else
+            {
+                Snackbar.Add("保存失败", Severity.Warning);
+            }
+        }
+        catch (Exception e)
+        {
+            Snackbar.Add(e.Message, Severity.Error);
+        }
+    }
+}

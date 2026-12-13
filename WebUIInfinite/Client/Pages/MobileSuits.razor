@@ -1,0 +1,377 @@
+@page "/MobileSuits"
+@using System.Net.Http.Json
+@using WebUIInfinite.Client.Models
+@using WebUIInfinite.Client.Pages.Components
+@using WebUIInfinite.Client.Services.MS
+@using WebUIInfinite.Client.Services.Name
+@inject HttpClient Http
+@inject IMobileSuitDataService MobileSuitDataService
+@inject INameService NameService
+
+<PageTitle>@localizer["s_ms_fighting"]</PageTitle>
+
+<h2><p class="header-title"><span class="category-icon2 ms-type"></span>@localizer["s_ms_fighting"]</p></h2>
+
+@if (_loading)
+{
+    <div class="box">
+        <h3><p class="col-stand fw-b">@localizer["s_ms_fighting"]</p></h3>
+        <ul><li class="item pa-m">Loading...</li></ul>
+    </div>
+}
+else
+{
+    var filtered = GetFilteredAndSorted();
+
+    <div class="box">
+        <h3><p class="col-stand fw-b">@localizer["s_ms_fighting"]</p></h3>
+        <ul>
+            <li class="item pa-m">
+                <div class="ds-fx">
+                    <div class="w35 mr-s">
+                        <button type="button" class="btn-base popup-modal mr-s" @onclick="OpenFilterModal">
+                            筛选<span class="popup-icon"></span>
+                        </button>
+                    </div>
+                    <div class="w65 select-box">
+                        <select @bind="_sortMode">
+                            <option class="select-option" value="1">按作品分组（默认）</option>
+                            <option class="select-option" value="2">COST 降序</option>
+                            <option class="select-option" value="3">COST 升序</option>
+                        </select>
+                    </div>
+                </div>
+            </li>
+
+            @if (filtered.Count == 0)
+            {
+                <li class="item pa-m">
+                    <div class="no-results pa-m ta-c">无匹配机体</div>
+                </li>
+            }
+            else if (_sortMode == "1")
+            {
+                var groupsBySeries = filtered
+                    .GroupBy(s => s.SeriesId)
+                    .ToDictionary(g => g.Key, g => g.ToList());
+
+                @foreach (var ser in _catalog.Series)
+                {
+                    if (!groupsBySeries.TryGetValue(ser.SeriesId, out var suitsInSeries) || suitsInSeries.Count == 0)
+                    {
+                        continue;
+                    }
+
+                    <li id="series-@ser.SeriesId" class="item pa-m">
+                        @if (!string.IsNullOrWhiteSpace(ser.Logo))
+                        {
+                            <div class="prompt-area py-m mb-s ta-c">
+                                <div>
+                                    <img src="@ser.Logo" class="w25" loading="lazy" alt="" />
+                                </div>
+                            </div>
+                        }
+                        <div class="ms-fighting-thumb-grid">
+                            @foreach (var suit in suitsInSeries)
+                            {
+                                var name = DisplayName(suit);
+                                <a href="MobileSuits/@suit.Slug" class="ms-fighting-thumb-card" title="@name">
+                                    @if (suit.MsId > 0)
+                                    {
+                                        <img src="@($"images/mobilesuit/Thumbnail/{suit.MsId}.webp")" alt="@name" loading="lazy" class="ms-fighting-thumb-img" />
+                                    }
+                                    else
+                                    {
+                                        <div class="ms-fighting-thumb-fallback">
+                                            <img src="@suit.MsImage" alt="@name" loading="lazy" />
+                                            <span class="ms-fighting-thumb-label ellipsis">@name</span>
+                                        </div>
+                                    }
+                                </a>
+                            }
+                        </div>
+                    </li>
+                }
+            }
+            else
+            {
+                <li class="item pa-m">
+                    <div class="ms-fighting-thumb-grid">
+                        @foreach (var suit in filtered)
+                        {
+                            var name = DisplayName(suit);
+                            <a href="MobileSuits/@suit.Slug" class="ms-fighting-thumb-card" title="@name">
+                                @if (suit.MsId > 0)
+                                {
+                                    <img src="@($"images/mobilesuit/Thumbnail/{suit.MsId}.webp")" alt="@name" loading="lazy" class="ms-fighting-thumb-img" />
+                                }
+                                else
+                                {
+                                    <div class="ms-fighting-thumb-fallback">
+                                        <img src="@suit.MsImage" alt="@name" loading="lazy" />
+                                        <span class="ms-fighting-thumb-label ellipsis">@name</span>
+                                    </div>
+                                }
+                            </a>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+    </div>
+}
+
+<div class="box">
+    <ul>
+        <li class="item">
+            <a href="/" class="left-arrow"><p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p></a>
+        </li>
+    </ul>
+</div>
+
+@if (_showFilterModal)
+{
+    var availableSeries = GetAvailableSeries();
+
+    <div class="snow-modal-backdrop" @onclick="CloseFilterModal">
+        <div class="snow-modal-panel filter-panel" @onclick:stopPropagation="true">
+            <div class="box">
+                <h3 class="col-stand fw-b"><p>筛选</p></h3>
+                <ul>
+                    <li class="item pt-ll pb-m px-m">
+                        <div class="mb-ll">
+                            <h4 class="ds-b w50 mx-auto sub-caption fz-s mb-m">COST选择</h4>
+                            <div class="official-filter-cost-grid">
+                                @foreach (var cost in AllCosts)
+                                {
+                                    var c = cost;
+                                    var selected = _draftCosts.Contains(c);
+                                    <button type="button"
+                                            class="official-filter-tile @(selected ? "selected" : "")"
+                                            @onclick="() => ToggleDraftCost(c)">
+                                        <div class="ds-ib va-m @OfficialMobileSuitList.GetCostClass(c)"></div>
+                                    </button>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="mb-ll series-block">
+                            <h4 class="ds-b w50 mx-auto sub-caption fz-s mb-m">系列选择</h4>
+                            <div class="official-filter-series-grid">
+                                @foreach (var ser in availableSeries)
+                                {
+                                    var sid = ser.SeriesId;
+                                    var selected = _draftSeriesIds.Contains(sid);
+                                    <button type="button"
+                                            class="official-filter-tile @(selected ? "selected" : "")"
+                                            @onclick="() => ToggleDraftSeries(sid)">
+                                        @if (!string.IsNullOrWhiteSpace(ser.Logo))
+                                        {
+                                            <img src="@ser.Logo" alt="@ser.Label" class="ms-series-tile-logo" />
+                                        }
+                                        else
+                                        {
+                                            <span>@ser.Label</span>
+                                        }
+                                    </button>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="mb-m">
+                            <input type="text"
+                                   class="input-txt"
+                                   placeholder="输入机体 / 机师 / 系列关键字..."
+                                   @bind="_draftKeyword"
+                                   @bind:event="oninput" />
+                        </div>
+
+                        <div class="pr-s mb-m">
+                            <button type="button" class="btn-base thin" @onclick="() => ToggleSelectAllFilter(availableSeries)">
+                                @(HasAnyDraftFilter ? "清空筛选（全部显示）" : "全选全部COST与系列")
+                            </button>
+                        </div>
+
+                        <div class="magic-box ds-fx fx-va-c pa-m">
+                            <button type="button" class="btn-base mr-s" @onclick="ApplyFilter">确定</button>
+                            <button type="button" class="btn-base denial ml-s" @onclick="CloseFilterModal">取消</button>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private const int PageSize = 24;
+    private static readonly uint[] AllCosts = [1500, 2000, 2500, 3000];
+
+    private bool _loading = true;
+    private MsFightingCatalog _catalog = new();
+    private Dictionary<int, string> _seriesLogoById = new();
+
+    private int _page = 1;
+    private string _sortMode = "1";
+    private HashSet<uint> _selectedCosts = new();
+    private HashSet<int> _selectedSeriesIds = new();
+    private string _keyword = string.Empty;
+
+    private bool _showFilterModal;
+    private HashSet<uint> _draftCosts = new();
+    private HashSet<int> _draftSeriesIds = new();
+    private string _draftKeyword = string.Empty;
+
+    private bool HasAnyDraftFilter =>
+        _draftCosts.Count > 0 || _draftSeriesIds.Count > 0 || !string.IsNullOrWhiteSpace(_draftKeyword);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await MobileSuitDataService.InitializeAsync();
+        try
+        {
+            _catalog = await Http.GetFromJsonAsync<MsFightingCatalog>("data/ms_fighting.json") ?? new();
+            _seriesLogoById = _catalog.Series.ToDictionary(s => s.SeriesId, s => s.Logo);
+        }
+        catch
+        {
+            _catalog = new();
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private string DisplayName(MsFightingSuit suit)
+    {
+        if (suit.MsId > 0)
+        {
+            var local = NameService.GetMobileSuitName(suit.MsId);
+            if (!string.IsNullOrWhiteSpace(local) && local != "-" && local != "?")
+            {
+                return local;
+            }
+        }
+        return suit.NameJp;
+    }
+
+    private string DisplayPilot(MsFightingSuit suit)
+    {
+        if (suit.MsId > 0)
+        {
+            var local = NameService.GetMobileSuitPilotName(suit.MsId);
+            if (!string.IsNullOrWhiteSpace(local) && local != "-" && local != "?")
+            {
+                return local;
+            }
+        }
+        return suit.PilotJp;
+    }
+
+    private string DisplaySeriesName(MsFightingSuit suit)
+    {
+        if (suit.MsId > 0)
+        {
+            var local = NameService.GetMobileSuitSeriesName(suit.MsId);
+            if (!string.IsNullOrWhiteSpace(local) && local != "-" && local != "?")
+            {
+                return local;
+            }
+        }
+        return $"Series #{suit.SeriesId}";
+    }
+
+    private List<(int SeriesId, string Logo, string Label)> GetAvailableSeries()
+    {
+        var result = new List<(int, string, string)>();
+        foreach (var ser in _catalog.Series)
+        {
+            var sample = _catalog.Suits.FirstOrDefault(s => s.SeriesId == ser.SeriesId);
+            if (sample is null) continue;
+            result.Add((ser.SeriesId, ser.Logo, DisplaySeriesName(sample)));
+        }
+        return result;
+    }
+
+    private List<MsFightingSuit> GetFilteredAndSorted()
+    {
+        IEnumerable<MsFightingSuit> query = _catalog.Suits;
+
+        if (_selectedCosts.Count > 0)
+        {
+            query = query.Where(s => _selectedCosts.Contains(s.Cost));
+        }
+
+        if (_selectedSeriesIds.Count > 0)
+        {
+            query = query.Where(s => _selectedSeriesIds.Contains(s.SeriesId));
+        }
+
+        var kw = _keyword.Trim();
+        if (!string.IsNullOrEmpty(kw))
+        {
+            query = query.Where(s =>
+                DisplayName(s).Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                s.NameJp.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                DisplayPilot(s).Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                s.PilotJp.Contains(kw, StringComparison.OrdinalIgnoreCase) ||
+                DisplaySeriesName(s).Contains(kw, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return _sortMode switch
+        {
+            "2" => query.OrderByDescending(s => s.Cost).ToList(),
+            "3" => query.OrderBy(s => s.Cost).ToList(),
+            _ => query.ToList()
+        };
+    }
+
+    private void GoToPage(int page) => _page = Math.Max(1, page);
+
+    private void ResetPage() => _page = 1;
+
+    private void OpenFilterModal()
+    {
+        _draftCosts = new HashSet<uint>(_selectedCosts);
+        _draftSeriesIds = new HashSet<int>(_selectedSeriesIds);
+        _draftKeyword = _keyword;
+        _showFilterModal = true;
+    }
+
+    private void CloseFilterModal() => _showFilterModal = false;
+
+    private void ToggleDraftCost(uint cost)
+    {
+        if (!_draftCosts.Remove(cost)) _draftCosts.Add(cost);
+    }
+
+    private void ToggleDraftSeries(int seriesId)
+    {
+        if (!_draftSeriesIds.Remove(seriesId)) _draftSeriesIds.Add(seriesId);
+    }
+
+    private void ToggleSelectAllFilter(List<(int SeriesId, string Logo, string Label)> availableSeries)
+    {
+        if (HasAnyDraftFilter)
+        {
+            _draftCosts.Clear();
+            _draftSeriesIds.Clear();
+            _draftKeyword = string.Empty;
+        }
+        else
+        {
+            _draftCosts = new HashSet<uint>(AllCosts);
+            _draftSeriesIds = new HashSet<int>(availableSeries.Select(x => x.SeriesId));
+        }
+    }
+
+    private void ApplyFilter()
+    {
+        _selectedCosts = new HashSet<uint>(_draftCosts);
+        _selectedSeriesIds = new HashSet<int>(_draftSeriesIds);
+        _keyword = _draftKeyword;
+        _page = 1;
+        _showFilterModal = false;
+    }
+}

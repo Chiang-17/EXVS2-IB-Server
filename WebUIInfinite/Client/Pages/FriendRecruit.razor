@@ -1,0 +1,164 @@
+@page "/Friend/Recruit"
+@using WebUIInfinite.Client.Models
+@using WebUIInfinite.Shared.Dto.Response
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+
+<PageTitle>添加好友</PageTitle>
+
+<h2><p class="header-title"><span class="category-icon friend"></span>@localizer["s_friend_group"]</p></h2>
+
+<div class="box">
+    <h3><p class="col-stand fw-b">用户信息</p></h3>
+    <ul>
+        <li class="item pa-m">
+            <p class="fz-s">生成好友码后可将好友码发送给对方</p>
+            <p class="fz-s mb-l">好友码仅可使用 <span class="col-danger">1次</span>，使用后立即失效（24小时有效）</p>
+            <button type="button" class="btn-base w100" @onclick="GenerateTokenAsync">生成好友码</button>
+        </li>
+    </ul>
+</div>
+
+<div class="box">
+    <h3><p class="col-stand fw-b">输入对方好友码</p></h3>
+    <ul>
+        <li class="item pa-m">
+            <p class="fz-s mb-l">输入对方的 25 位好友码，然后点击添加即可建立固定搭档。</p>
+            <div class="mb-l">
+                <input type="text"
+                       class="w100 input-txt"
+                       maxlength="25"
+                       placeholder="输入对方的好友码"
+                       @bind="_partnerToken"
+                       @bind:event="oninput" />
+            </div>
+            <button type="button"
+                    class="btn-base w100 @(string.IsNullOrWhiteSpace(_partnerToken) || _partnerToken.Trim().Length != 25 ? "disabled" : "")"
+                    disabled="@(string.IsNullOrWhiteSpace(_partnerToken) || _partnerToken.Trim().Length != 25)"
+                    @onclick="AddByTokenAsync">添加</button>
+        </li>
+    </ul>
+</div>
+
+<div class="box">
+    <ul>
+        <li class="item">
+            <a href="Social/friend" class="left-arrow">
+                <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
+            </a>
+        </li>
+    </ul>
+</div>
+
+@if (_showTokenModal)
+{
+    <div class="snow-modal-backdrop" @onclick="() => _showTokenModal = false">
+        <div class="snow-modal-panel" @onclick:stopPropagation="true">
+            <div class="box">
+                <h3><p class="col-stand fw-b">您的好友码</p></h3>
+                <ul>
+                    <li class="item pa-m">
+                        <div class="w90 prompt-area mx-auto fz-m fw-b">
+                            <p class="ta-c" style="word-break:break-all;">@_generatedToken</p>
+                        </div>
+                        <p class="pt-m fz-s ta-c">
+                            <span class="sub-caption fz-xs">好友码仅可使用一次</span>
+                        </p>
+                    </li>
+                    <li class="item pa-m ds-fx">
+                        <button type="button" class="btn-base mr-s" @onclick="CopyTokenAsync">复制</button>
+                        <button type="button" class="btn-base denial ml-s" @onclick="() => _showTokenModal = false">关闭</button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private string _accessCode = string.Empty;
+    private string _chipId = string.Empty;
+    private string _partnerToken = string.Empty;
+    private string _generatedToken = string.Empty;
+    private bool _showTokenModal;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _accessCode = await JS.InvokeAsync<string>("accessCode.get");
+        if (string.IsNullOrEmpty(_accessCode)) return;
+
+        var card = await Http.GetFromJsonAsync<BareboneCardProfile>($"ui/card/getBy/{_accessCode}");
+        _chipId = card?.ChipId ?? string.Empty;
+    }
+
+    private async Task GenerateTokenAsync()
+    {
+        try
+        {
+            var response = await Http.PostAsJsonAsync("ui/portal/token/create", new
+            {
+                AccessCode = _accessCode,
+                ChipId = _chipId,
+                Kind = "partner"
+            });
+            var result = await response.Content.ReadFromJsonAsync<PortalResult<PortalTokenView>>();
+            if (result is { Success: true, Data: not null })
+            {
+                _generatedToken = result.Data.Token;
+                _showTokenModal = true;
+            }
+            else
+            {
+                Snackbar.Add(result?.Message ?? "生成失败", Severity.Warning);
+            }
+        }
+        catch (Exception e)
+        {
+            Snackbar.Add(e.Message, Severity.Error);
+        }
+    }
+
+    private async Task CopyTokenAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", _generatedToken);
+            Snackbar.Add("已复制到剪贴板", Severity.Success);
+        }
+        catch
+        {
+            Snackbar.Add("请手动复制上方好友码", Severity.Info);
+        }
+    }
+
+    private async Task AddByTokenAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_partnerToken)) return;
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync("ui/portal/team/add-by-token", new
+            {
+                AccessCode = _accessCode,
+                ChipId = _chipId,
+                Token = _partnerToken.Trim()
+            });
+            var result = await response.Content.ReadFromJsonAsync<PortalResult<object>>();
+            if (result is { Success: true })
+            {
+                Snackbar.Add(result.Message ?? "添加成功", Severity.Success);
+                Nav.NavigateTo("Social/friend");
+            }
+            else
+            {
+                Snackbar.Add(result?.Message ?? "添加失败", Severity.Warning);
+            }
+        }
+        catch (Exception e)
+        {
+            Snackbar.Add(e.Message, Severity.Error);
+        }
+    }
+}

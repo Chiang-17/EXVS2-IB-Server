@@ -8,6 +8,25 @@
 @inject IDialogService DialogService
 @inject INameService NameService
 
+@if (_selectingMobileSuit)
+{
+    <WebUIInfinite.Client.Pages.Components.OfficialMobileSuitList
+        MobileSuits="GetAggregatedMobileSuits().ToList()"
+        SelectedMsId="@CustomizeCardContext.TrainingProfile.MstMobileSuitId"
+        OnSelect="OnMobileSuitSelectedAsync" />
+
+    <div class="box">
+        <ul>
+            <li class="item">
+                <a href="javascript:void(0)" class="left-arrow" @onclick="CloseMobileSuitSelectAsync">
+                    <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
+                </a>
+            </li>
+        </ul>
+    </div>
+}
+else
+{
 <div class="box">
     <h3><p class="col-stand fw-b">@localizer["training_profile"]</p></h3>
     <ul>
@@ -146,6 +165,8 @@
     </ul>
 </div>
 
+}
+
 @code{
     [Parameter]
     public bool EnableImagePreview { get; set; } = false;
@@ -189,22 +210,30 @@
         new () { Id = 4, Value = "20%" },
     };
 
+    private bool _selectingMobileSuit;
+
+    /// <summary>进入机体选择时通知外层隐藏「返回」（与修改偏好机体同一套实现）。</summary>
+    [Parameter]
+    public EventCallback<bool> OnSubViewChanged { get; set; }
+
     private async Task OpenTrainingProfileMobileSuitUiDialog()
     {
-        var parameters = new DialogParameters
-        {
-            { "Data", CustomizeCardContext.TrainingProfile.MstMobileSuitId },
-            { "AggregatedMobileSuits", GetAggregatedMobileSuits() },
-        };
+        _selectingMobileSuit = true;
+        await OnSubViewChanged.InvokeAsync(true);
+    }
 
-        var dialog = await DialogService.ShowAsync<ChangeMobileSuitDialog>(localizer["dialogtitle_training_ms"], parameters, OPTIONS);
-        var result = await dialog.Result;
+    private async Task CloseMobileSuitSelectAsync()
+    {
+        _selectingMobileSuit = false;
+        await OnSubViewChanged.InvokeAsync(false);
+    }
 
-        if (!result.Canceled && result.Data != null)
-        {
-            CustomizeCardContext.TrainingProfile.MstMobileSuitId = (uint)result.Data;
-            StateHasChanged();
-        }
+    private async Task OnMobileSuitSelectedAsync(uint msId)
+    {
+        CustomizeCardContext.TrainingProfile.MstMobileSuitId = msId;
+        _selectingMobileSuit = false;
+        await OnSubViewChanged.InvokeAsync(false);
+        StateHasChanged();
     }
 
     private IReadOnlyList<MobileSuit> GetAggregatedMobileSuits()

@@ -1,44 +1,45 @@
 @page "/Records/Menu"
-@using WebUIInfinite.Client.Models
 @using WebUIInfinite.Shared.Dto.Response
 @inject HttpClient Http
 @inject IJSRuntime JS
+@inject NavigationManager Nav
 
-<PageTitle>对战记录</PageTitle>
-
-<h2><p class="header-title"><span class="category-icon result"></span>对战记录</p></h2>
-
-<div class="box">
-    <ul>
-        <li class="item">
-            <a href="Records" class="right-arrow">
-                <p class="fz-l fw-b col-stand pa-s">对局记录</p>
-            </a>
-        </li>
-        <li class="item">
-            <a href="Records/Route" class="right-arrow">
-                <p class="fz-l fw-b col-stand pa-s">路线战</p>
-            </a>
-        </li>
-        <li class="item">
-            <a href="Records/Practice" class="right-arrow">
-                <p class="fz-l fw-b col-stand pa-s">练习成绩</p>
-            </a>
-        </li>
-        <li class="item">
-            <a href="Records/ClassMatch" class="right-arrow">
-                <p class="fz-l fw-b col-stand pa-s">段位战</p>
-            </a>
-        </li>
-    </ul>
-</div>
+@* 对战记录已并入战绩页：旧入口统一跳转到战绩，保留书签可用性 *@
+<PageTitle>@localizer["s_results"]</PageTitle>
 
 <div class="box">
-    <ul>
-        <li class="item">
-            <a href="/" class="right-arrow">
-                <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
-            </a>
-        </li>
-    </ul>
+    <h3><p>Loading...</p></h3>
+    <ul><li class="pa-m">...</li></ul>
 </div>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        var code = await JS.InvokeAsync<string>("accessCode.get");
+
+        if (string.IsNullOrEmpty(code))
+        {
+            Nav.NavigateTo("SingularCardLogin");
+            return;
+        }
+
+        BareboneCardProfile? card = null;
+
+        try
+        {
+            card = await Http.GetFromJsonAsync<BareboneCardProfile>($"ui/card/getBy/{code}");
+        }
+        catch
+        {
+            // 读取登录态失败时按未登录处理
+        }
+
+        if (card is null || card.CardId == 0)
+        {
+            Nav.NavigateTo("SingularCardLogin");
+            return;
+        }
+
+        Nav.NavigateTo($"Cards/ViewDetail/{card.ChipId}");
+    }
+}

@@ -1,0 +1,265 @@
+@page "/Group/Member/Setting/{PartnerCardId:int}"
+@using WebUIInfinite.Client.Models
+@using WebUIInfinite.Client.Pages.Components
+@using WebUIInfinite.Shared.Dto.Response
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+
+<PageTitle>团队成员设置</PageTitle>
+
+<h2><p class="header-title"><span class="category-icon friend"></span>@localizer["s_friend_group"]</p></h2>
+
+@if (_loading)
+{
+    <div class="box"><h3><p>Loading...</p></h3><ul><li class="item pa-m">...</li></ul></div>
+}
+else if (_group is null || _target is null)
+{
+    <div class="box"><ul><li class="item pa-m">@(_error ?? "未找到该团队成员。")</li></ul></div>
+}
+else
+{
+    <div class="box">
+        <ul>
+            <li class="item pa-m">
+                <OfficialTeamCard
+                    PartnerMsId="@_target.MsId"
+                    PartnerName="@_target.Name"
+                    PlayerLevel="@_target.PlayerLevel"
+                    BadgeId="@_target.BadgeId"
+                    OpenPlayerLevel="@_target.OpenPlayerLevel"
+                    SoloClassId="@_target.SoloClassId"
+                    SoloGrade="@_target.SoloGrade"
+                    TeamClassId="@_target.TeamClassId"
+                    TeamGrade="@_target.TeamGrade"
+                    PartnerWin="@_target.WinCount"
+                    PartnerLose="@(_target.BattleCount >= _target.WinCount ? _target.BattleCount - _target.WinCount : 0)"
+                    LastPlayedAt="@_target.LastPlayedAt"
+                    TeamName="@_target.TeamName"
+                    TeamWin="@_target.TeamWin"
+                    TeamLose="@_target.TeamLose"
+                    GroupTagPoint="@_target.GroupTagPoint"
+                    IsGroup="true"
+                    IsLeader="@(_target.Role == 1)" />
+            </li>
+        </ul>
+    </div>
+
+    <div class="box">
+        <h3><p class="col-stand fw-b">团队成员设置</p></h3>
+        <ul>
+            <li class="item pa-m">
+                <h4 class="ds-b w50 mx-auto sub-caption fz-s mb-m">修改队伍名称</h4>
+                <input type="text"
+                       class="input-txt mb-m"
+                       maxlength="12"
+                       placeholder="请输入队伍名称（最多12字）"
+                       @bind="_teamName" />
+                <button type="button" class="btn-base w100" @onclick="SaveTeamNameAsync">保存队伍名称</button>
+            </li>
+            <li class="item @(!_group.IsLeader ? "disabled" : "")">
+                <a href="" @onclick:preventDefault="true" class="right-arrow" @onclick="OpenTransferModal">
+                    <p class="fz-l fw-b col-stand pa-s">转让队长</p>
+                </a>
+            </li>
+            <li class="item @(!_group.IsLeader ? "disabled" : "")">
+                <a href="" @onclick:preventDefault="true" class="right-arrow" @onclick="OpenKickModal">
+                    <p class="fz-l fw-b col-stand pa-s">移出团队</p>
+                </a>
+            </li>
+        </ul>
+    </div>
+}
+
+<div class="box">
+    <ul>
+        <li class="item">
+            <a href="Group/Members" class="left-arrow">
+                <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
+            </a>
+        </li>
+    </ul>
+</div>
+
+@if (_showTransferModal && _target is not null)
+{
+    <div class="snow-modal-backdrop" @onclick="() => _showTransferModal = false">
+        <div class="snow-modal-panel" @onclick:stopPropagation="true">
+            <div class="box">
+                <h3><p class="col-stand fw-b">转让队长</p></h3>
+                <ul>
+                    <li class="item pa-m">
+                        <p class="fz-s ta-c">确定要将队长转让给「@_target.Name」吗？</p>
+                    </li>
+                    <li class="item pa-m ds-fx">
+                        <button type="button" class="btn-base denial mr-ss" @onclick="() => _showTransferModal = false">取消</button>
+                        <button type="button" class="btn-base ml-ss" @onclick="TransferAsync">确定转让</button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+}
+
+@if (_showKickModal && _target is not null)
+{
+    <div class="snow-modal-backdrop" @onclick="() => _showKickModal = false">
+        <div class="snow-modal-panel" @onclick:stopPropagation="true">
+            <div class="box">
+                <h3><p class="col-stand fw-b">移出团队</p></h3>
+                <ul>
+                    <li class="item pa-m">
+                        <p class="fz-s ta-c">确定要将「@_target.Name」移出团队吗？</p>
+                    </li>
+                    <li class="item pa-m ds-fx">
+                        <button type="button" class="btn-base mr-ss" @onclick="() => _showKickModal = false">取消</button>
+                        <button type="button" class="btn-base denial ml-ss" @onclick="KickAsync">确定移出</button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int PartnerCardId { get; set; }
+
+    private bool _loading = true;
+    private string _accessCode = string.Empty;
+    private string _chipId = string.Empty;
+    private string? _error;
+    private PortalGroupView? _group;
+    private PortalGroupMemberView? _target;
+    private string _teamName = string.Empty;
+    private bool _showTransferModal;
+    private bool _showKickModal;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _accessCode = await JS.InvokeAsync<string>("accessCode.get");
+        if (string.IsNullOrEmpty(_accessCode))
+        {
+            _loading = false;
+            return;
+        }
+
+        var card = await Http.GetFromJsonAsync<BareboneCardProfile>($"ui/card/getBy/{_accessCode}");
+        _chipId = card?.ChipId ?? string.Empty;
+        if (string.IsNullOrEmpty(_chipId))
+        {
+            _loading = false;
+            return;
+        }
+
+        try
+        {
+            _group = (await Http.GetFromJsonAsync<PortalResult<PortalGroupView>>(
+                $"ui/portal/group/mine/{Uri.EscapeDataString(_accessCode)}/{Uri.EscapeDataString(_chipId)}"))?.Data;
+            _target = _group?.Members.FirstOrDefault(m => m.CardId == PartnerCardId && !m.IsSelf);
+            _teamName = _target?.TeamName ?? string.Empty;
+        }
+        catch (Exception e)
+        {
+            _error = e.Message;
+        }
+
+        _loading = false;
+    }
+
+    private void OpenTransferModal()
+    {
+        if (_group is { IsLeader: true }) _showTransferModal = true;
+    }
+
+    private void OpenKickModal()
+    {
+        if (_group is { IsLeader: true }) _showKickModal = true;
+    }
+
+    private async Task SaveTeamNameAsync()
+    {
+        try
+        {
+            var response = await Http.PostAsJsonAsync("ui/portal/group/member-team-name", new
+            {
+                AccessCode = _accessCode,
+                ChipId = _chipId,
+                TargetCardId = PartnerCardId,
+                TeamName = _teamName
+            });
+            var result = await response.Content.ReadFromJsonAsync<PortalResult<object>>();
+            if (result is { Success: true })
+            {
+                if (_target is not null) _target.TeamName = _teamName.Trim();
+                Snackbar.Add(result.Message ?? "保存成功", Severity.Success);
+            }
+            else
+            {
+                Snackbar.Add(result?.Message ?? "保存失败", Severity.Warning);
+            }
+        }
+        catch (Exception e)
+        {
+            Snackbar.Add(e.Message, Severity.Error);
+        }
+    }
+
+    private async Task TransferAsync()
+    {
+        _showTransferModal = false;
+        try
+        {
+            var response = await Http.PostAsJsonAsync("ui/portal/group/transfer", new
+            {
+                AccessCode = _accessCode,
+                ChipId = _chipId,
+                TargetCardId = PartnerCardId
+            });
+            var result = await response.Content.ReadFromJsonAsync<PortalResult<object>>();
+            if (result is { Success: true })
+            {
+                Snackbar.Add(result.Message ?? "队长已转让", Severity.Success);
+                Nav.NavigateTo("Group/Members");
+            }
+            else
+            {
+                Snackbar.Add(result?.Message ?? "操作失败", Severity.Warning);
+            }
+        }
+        catch (Exception e)
+        {
+            Snackbar.Add(e.Message, Severity.Error);
+        }
+    }
+
+    private async Task KickAsync()
+    {
+        _showKickModal = false;
+        try
+        {
+            var response = await Http.PostAsJsonAsync("ui/portal/group/kick", new
+            {
+                AccessCode = _accessCode,
+                ChipId = _chipId,
+                TargetCardId = PartnerCardId
+            });
+            var result = await response.Content.ReadFromJsonAsync<PortalResult<object>>();
+            if (result is { Success: true })
+            {
+                Snackbar.Add(result.Message ?? "已移出团队", Severity.Success);
+                Nav.NavigateTo("Group/Members");
+            }
+            else
+            {
+                Snackbar.Add(result?.Message ?? "操作失败", Severity.Warning);
+            }
+        }
+        catch (Exception e)
+        {
+            Snackbar.Add(e.Message, Severity.Error);
+        }
+    }
+}

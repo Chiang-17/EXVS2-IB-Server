@@ -1,0 +1,81 @@
+@page "/Group/Quit"
+@using WebUIInfinite.Client.Models
+@using WebUIInfinite.Shared.Dto.Response
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+
+<PageTitle>退出团队</PageTitle>
+
+<h2><p class="header-title"><span class="category-icon friend"></span>@localizer["s_friend_group"]</p></h2>
+
+<div class="box">
+    <h3><p class="col-stand fw-b">退出团队</p></h3>
+    <ul>
+        <li class="item pa-m">
+            <p class="fz-s">请注意，退出团队后所有 <span class="col-danger">无数据的</span> 团队队伍将解散，</p>
+            <p class="fz-s mb-l">存在数据的固定搭档将继续保留为好友队伍；</p>
+            <p class="fz-s mb-l">若你是队长且仍有其他成员，队长权限将自动顺延给最早加入的成员；若团队中无其他成员，团队将自动解散！</p>
+
+            <div class="mb-l">
+                <label class="snow-switch">
+                    <input type="checkbox" @bind="_confirmed" />
+                    <span class="snow-switch-slider"></span>
+                    <span class="fz-s">我已明白，并确认退出团队</span>
+                </label>
+            </div>
+
+            <div class="ds-fx">
+                <button type="button"
+                        class="btn-base denial mr-ss @(!_confirmed ? "disabled" : "")"
+                        disabled="@(!_confirmed)"
+                        @onclick="QuitAsync">确认退出</button>
+                <a href="Social/team" class="btn-base ml-ss">取消</a>
+            </div>
+        </li>
+    </ul>
+</div>
+
+@code {
+    private string _accessCode = string.Empty;
+    private string _chipId = string.Empty;
+    private bool _confirmed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _accessCode = await JS.InvokeAsync<string>("accessCode.get");
+        if (string.IsNullOrEmpty(_accessCode)) return;
+
+        var card = await Http.GetFromJsonAsync<BareboneCardProfile>($"ui/card/getBy/{_accessCode}");
+        _chipId = card?.ChipId ?? string.Empty;
+    }
+
+    private async Task QuitAsync()
+    {
+        if (!_confirmed) return;
+
+        try
+        {
+            var response = await Http.PostAsJsonAsync("ui/portal/group/quit", new
+            {
+                AccessCode = _accessCode,
+                ChipId = _chipId
+            });
+            var result = await response.Content.ReadFromJsonAsync<PortalResult<object>>();
+            if (result is { Success: true })
+            {
+                Snackbar.Add(result.Message ?? "已退出团队", Severity.Success);
+                Nav.NavigateTo("Social/team");
+            }
+            else
+            {
+                Snackbar.Add(result?.Message ?? "退出失败", Severity.Warning);
+            }
+        }
+        catch (Exception e)
+        {
+            Snackbar.Add(e.Message, Severity.Error);
+        }
+    }
+}

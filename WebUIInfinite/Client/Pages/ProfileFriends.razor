@@ -1,0 +1,98 @@
+@page "/Cards/Profile/{ChipId}/friends"
+@using WebUIInfinite.Client.Models
+@using WebUIInfinite.Client.Pages.Components
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject ISnackbar Snackbar
+
+<PageTitle>@localizer["friend_list_title"]</PageTitle>
+
+<h2><p class="header-title"><span class="category-icon friend"></span>@localizer["friend_tab"]</p></h2>
+
+@if (_loading)
+{
+    <div class="box"><h3><p>Loading...</p></h3><ul><li class="item pa-m">...</li></ul></div>
+}
+else
+{
+    <div class="box">
+        <h3><p class="col-stand fw-b">@localizer["friend_list_title"]</p></h3>
+        <ul>
+            @if (_teams.Count == 0)
+            {
+                <li class="item pa-m">
+                    <p class="fz-s">当前没有好友</p>
+                </li>
+            }
+            else
+            {
+                @foreach (var team in _teams)
+                {
+                    <li class="item pa-m">
+                        <OfficialTeamCard
+                            PartnerMsId="@team.PartnerMsId"
+                            PartnerName="@team.PartnerName"
+                            PlayerLevel="@team.PartnerPlayerLevel"
+                            BadgeId="@team.PartnerBadgeId"
+                            OpenPlayerLevel="@team.PartnerOpenPlayerLevel"
+                            SoloClassId="@team.PartnerSoloClassId"
+                            SoloGrade="@team.PartnerSoloGrade"
+                            TeamClassId="@team.PartnerTeamClassId"
+                            TeamGrade="@team.PartnerTeamGrade"
+                            PartnerWin="@team.PartnerWin"
+                            PartnerLose="@team.PartnerLose"
+                            LastPlayedAt="@team.LastPlayedAt"
+                            TeamName="@team.TeamName"
+                            TeamWin="@team.TeamWin"
+                            TeamLose="@team.TeamLose"
+                            OnlineTag="@team.OnlineTag"
+                            GroupTagPoint="@team.GroupTagPoint"
+                            IsGroup="false" />
+                    </li>
+                }
+            }
+        </ul>
+    </div>
+}
+
+<div class="box">
+    <ul>
+        <li class="item">
+            <a href="Cards/Profile/@ChipId" class="left-arrow">
+                <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
+            </a>
+        </li>
+    </ul>
+</div>
+
+@code {
+    [Parameter]
+    public string ChipId { get; set; } = string.Empty;
+
+    private bool _loading = true;
+    private List<PortalTagTeamView> _teams = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var accessCode = await JS.InvokeAsync<string>("accessCode.get");
+            if (string.IsNullOrWhiteSpace(accessCode) || string.IsNullOrWhiteSpace(ChipId))
+            {
+                return;
+            }
+
+            var res = await Http.GetFromJsonAsync<PortalResult<List<PortalTagTeamView>>>(
+                $"ui/portal/team/list/{Uri.EscapeDataString(accessCode)}/{Uri.EscapeDataString(ChipId)}");
+            _teams = res?.Data ?? new();
+        }
+        catch (Exception e)
+        {
+            Snackbar.Add(e.Message, Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

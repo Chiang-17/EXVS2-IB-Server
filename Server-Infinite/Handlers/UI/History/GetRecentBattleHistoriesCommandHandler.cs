@@ -8,7 +8,7 @@ using WebUIInfinite.Shared.Exception;
 
 namespace ServerInfinite.Handlers.UI.History;
 
-public record GetRecentBattleHistoriesCommand(string AccessCode, string ChipId) : IRequest<List<BattleHistorySummary>>;
+public record GetRecentBattleHistoriesCommand(string AccessCode, string ChipId, string? Date = null) : IRequest<List<BattleHistorySummary>>;
 
 public class GetRecentBattleHistoriesCommandHandler : IRequestHandler<GetRecentBattleHistoriesCommand, List<BattleHistorySummary>>
 {
@@ -30,11 +30,27 @@ public class GetRecentBattleHistoriesCommandHandler : IRequestHandler<GetRecentB
             throw new InvalidCardDataException("Card Profile is invalid");
         }
 
+        // 指定日期时返回该日全部对局（用于对战记录详情页），否则只取最近 100 场。
+        var day = ParseDay(request.Date);
+
         var battleHistories = _context.BattleHistoryDbSet
             .Where(x => x.CardId == cardProfile.Id)
             .OrderByDescending(x => (long) x.PlayedAt)
-            .Take(100)
             .ToList();
+
+        if (day is not null)
+        {
+            long start = new DateTimeOffset(day.Value.Date).ToUnixTimeSeconds();
+            long end = new DateTimeOffset(day.Value.Date.AddDays(1)).ToUnixTimeSeconds();
+
+            battleHistories = battleHistories
+                .Where(x => (long) x.PlayedAt >= start && (long) x.PlayedAt < end)
+                .ToList();
+        }
+        else
+        {
+            battleHistories = battleHistories.Take(100).ToList();
+        }
 
         var battleHistorySummaries = battleHistories
             .Select(battleHistory =>
@@ -69,6 +85,16 @@ public class GetRecentBattleHistoriesCommandHandler : IRequestHandler<GetRecentB
             .ToList();
         
         return Task.FromResult(battleHistorySummaries);
+    }
+
+    private static DateTime? ParseDay(string? date)
+    {
+        if (string.IsNullOrWhiteSpace(date))
+        {
+            return null;
+        }
+
+        return DateTime.TryParse(date, out var parsed) ? parsed.Date : null;
     }
 
     private BattleHistoryPlayer CreateSelfPlayer(BattleHistory battleHistory, CardProfile cardProfile)

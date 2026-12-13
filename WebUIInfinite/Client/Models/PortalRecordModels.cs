@@ -153,6 +153,29 @@ public class RouteRecordView
     public uint TotalClearScore { get; set; }
 
     public bool HasRecord { get; set; }
+
+    public uint NormalWinNum { get; set; }
+
+    public uint EliteWinNum { get; set; }
+
+    public uint BossWinNum { get; set; }
+
+    public uint PlayNum { get; set; }
+
+    public uint ClearNum { get; set; }
+}
+
+public class ReplayConfigView
+{
+    public uint View1 { get; set; }
+
+    public uint View2Player { get; set; }
+
+    public uint UseCustomizeBgmFlag { get; set; }
+
+    public uint Timeline { get; set; }
+
+    public uint HideName { get; set; }
 }
 
 public class RouteProgressView
@@ -218,4 +241,76 @@ public class ClassRecordView
     public double Rate { get; set; }
 
     public List<ClassDailyView> Daily { get; set; } = new();
+}
+
+/// <summary>プラクティス（練習モード）成绩：汇总 + 各场景最高分。</summary>
+public class PracticeCourseView
+{
+    /// <summary>课程总最高分（course_score 的最大值）。</summary>
+    public uint TotalHighScore { get; set; }
+
+    /// <summary>课程通关次数（course_clear_flag）。</summary>
+    public uint ClearCount { get; set; }
+
+    /// <summary>全 S 通关次数（all_s_flag）。</summary>
+    public uint AllSClearCount { get; set; }
+
+    /// <summary>数据中出现过的场景（页面会与固定的 1~6 合并显示）。</summary>
+    public List<PracticeSceneView> Scenes { get; set; } = new();
+}
+
+public class PracticeSceneView
+{
+    public uint SceneSeq { get; set; }
+
+    /// <summary>该场景各难度里的最高分。</summary>
+    public uint BestScore { get; set; }
+
+    /// <summary>该场景的结算次数（含所有难度）。</summary>
+    public uint PlayCount { get; set; }
+}
+
+/// <summary>VS.ルートバトル 的出撃设置。</summary>
+public class RouteBattleSettingView
+{
+    public uint PartnerMobileSuitId { get; set; }
+
+    public uint BurstType { get; set; }
+
+    public bool UseOptions { get; set; }
+
+    public uint BattleOption1 { get; set; }
+
+    public uint BattleOption2 { get; set; }
+
+    public uint BattleOption3 { get; set; }
+
+    /// <summary>出撃オプション 所持点数（游戏不下发，服务端固定值）。</summary>
+    public uint OwnedPoints { get; set; } = 300;
+}
+
+
+public class PrivacyView
+{
+    public string ContactQq { get; set; } = string.Empty;
+
+    public bool OpenEmailInfo { get; set; }
+
+    public bool OpenGroupInfo { get; set; }
+
+    public bool OpenSkillPointInfo { get; set; }
+
+    public bool OpenRecord { get; set; }
+
+    public bool OpenEchelon { get; set; }
+
+    public bool RandomStickerPose { get; set; }
+
+    public List<uint> HiddenStickerBackgrounds { get; set; } = new();
+
+    public List<uint> HiddenStickerEffects { get; set; } = new();
+
+    public uint RecordDisplayMode { get; set; }
+
+    public bool OpenFriendInfo { get; set; }
 }

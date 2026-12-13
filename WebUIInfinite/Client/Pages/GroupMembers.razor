@@ -1,0 +1,138 @@
+@page "/Group/Members"
+@using WebUIInfinite.Client.Models
+@using WebUIInfinite.Client.Pages.Components
+@using WebUIInfinite.Shared.Dto.Response
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+<PageTitle>@localizer["group_members_title"]</PageTitle>
+
+<h2><p class="header-title"><span class="category-icon friend"></span>@localizer["s_friend_group"]</p></h2>
+
+@if (_loading)
+{
+    <div class="box"><h3><p>Loading...</p></h3><ul><li class="item pa-m">...</li></ul></div>
+}
+else if (_group is null)
+{
+    <div class="box"><ul><li class="item pa-m">@(_message ?? localizer["team_not_joined"])</li></ul></div>
+}
+else
+{
+    var self = _group.Members.FirstOrDefault(m => m.IsSelf);
+    var others = _group.Members.Where(m => !m.IsSelf).ToList();
+
+    @if (self is not null)
+    {
+        <div class="box">
+            <h3><p class="col-stand fw-b">@_group.Name</p></h3>
+            <ul>
+                <li class="item pa-m">
+                    <OfficialTeamCard
+                        PartnerMsId="@self.MsId"
+                        PartnerName="@self.Name"
+                        PlayerLevel="@self.PlayerLevel"
+                        BadgeId="@self.BadgeId"
+                        OpenPlayerLevel="true"
+                        SoloClassId="@self.SoloClassId"
+                        SoloGrade="@self.SoloGrade"
+                        TeamClassId="@self.TeamClassId"
+                        TeamGrade="@self.TeamGrade"
+                        PartnerWin="@self.WinCount"
+                        PartnerLose="@(self.BattleCount >= self.WinCount ? self.BattleCount - self.WinCount : 0)"
+                        LastPlayedAt="@self.LastPlayedAt"
+                        IsGroup="true"
+                        IsLeader="@(self.Role == 1)"
+                        HideTeamSection="true" />
+                </li>
+            </ul>
+        </div>
+    }
+
+    @if (others.Count > 0)
+    {
+        <div class="box">
+            <h3><p class="col-stand fw-b">队员列表</p></h3>
+            <ul>
+                @foreach (var member in others)
+                {
+                    <li class="item">
+                        <a href="@($"Group/Member/Setting/{member.CardId}")" class="right-arrow">
+                            <OfficialTeamCard
+                                PartnerMsId="@member.MsId"
+                                PartnerName="@member.Name"
+                                PlayerLevel="@member.PlayerLevel"
+                                BadgeId="@member.BadgeId"
+                                OpenPlayerLevel="@member.OpenPlayerLevel"
+                                SoloClassId="@member.SoloClassId"
+                                SoloGrade="@member.SoloGrade"
+                                TeamClassId="@member.TeamClassId"
+                                TeamGrade="@member.TeamGrade"
+                                PartnerWin="@member.WinCount"
+                                PartnerLose="@(member.BattleCount >= member.WinCount ? member.BattleCount - member.WinCount : 0)"
+                                LastPlayedAt="@member.LastPlayedAt"
+                                TeamName="@member.TeamName"
+                                TeamWin="@member.TeamWin"
+                                TeamLose="@member.TeamLose"
+                                GroupTagPoint="@member.GroupTagPoint"
+                                IsGroup="true"
+                                IsLeader="@(member.Role == 1)" />
+                        </a>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+    else
+    {
+        <div class="box">
+            <h3><p class="col-stand fw-b">队员列表</p></h3>
+            <ul><li class="item pa-m"><p class="fz-s">团队中暂无其他成员</p></li></ul>
+        </div>
+    }
+}
+
+<div class="box">
+    <ul>
+        <li class="item">
+            <a href="Social/team" class="left-arrow">
+                <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
+            </a>
+        </li>
+    </ul>
+</div>
+
+@code {
+    private bool _loading = true;
+    private PortalGroupView? _group;
+    private string? _message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var accessCode = await JS.InvokeAsync<string>("accessCode.get");
+        if (string.IsNullOrEmpty(accessCode))
+        {
+            _loading = false;
+            return;
+        }
+
+        var card = await Http.GetFromJsonAsync<BareboneCardProfile>($"ui/card/getBy/{accessCode}");
+        if (card is null || string.IsNullOrEmpty(card.ChipId))
+        {
+            _loading = false;
+            return;
+        }
+
+        try
+        {
+            _group = (await Http.GetFromJsonAsync<PortalResult<PortalGroupView>>(
+                $"ui/portal/group/mine/{Uri.EscapeDataString(accessCode)}/{Uri.EscapeDataString(card.ChipId)}"))?.Data;
+        }
+        catch (Exception e)
+        {
+            _message = e.Message;
+        }
+
+        _loading = false;
+    }
+}

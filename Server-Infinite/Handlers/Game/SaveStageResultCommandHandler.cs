@@ -58,6 +58,7 @@ public class SaveStageResultCommandHandler : IRequestHandler<SaveStageResultComm
             result.TotalClearTime, result.TotalClearScore, result.save_data_info != null);
 
         SaveHighScore(cardProfile, result);
+        SaveCounters(cardProfile, result);
         SaveContinueData(cardProfile, result);
         _context.SaveChanges();
         return Task.FromResult(SuccessResponse(request));
@@ -113,6 +114,51 @@ public class SaveStageResultCommandHandler : IRequestHandler<SaveStageResultComm
             {
                 row.TotalClearScore = Math.Max(row.TotalClearScore, result.TotalClearScore);
             }
+        }
+    }
+
+    /// <summary>
+    /// 普通战 / 精英战 / BOSS 战完成次数、出场次数、通关次数。
+    /// SaveStageResult 里的三个 *_win_num 是「本局累计值」：
+    /// - 续关（save_data_info 存在）：把本局最大值暂存在 StageSaveData
+    /// - 本局结束（save_data_info 为空）：把本局累计加到历史总数，通关则 ClearNum+1
+    /// </summary>
+    private void SaveCounters(CardProfile cardProfile, Request.SaveStageResult.PlayResultGroup result)
+    {
+        int cardId = cardProfile.Id;
+        uint difficulty = result.Difficulty;
+        var row = _context.RouteBattleHighScoreDbSet
+            .FirstOrDefault(x => x.CardId == cardId && x.Difficulty == difficulty);
+        if (row == null)
+        {
+            row = new RouteBattleHighScore { CardId = cardId, Difficulty = difficulty };
+            _context.RouteBattleHighScoreDbSet.Add(row);
+        }
+
+        var save = _context.StageSaveDataDbSet.FirstOrDefault(x => x.CardId == cardId);
+        if (result.save_data_info != null)
+        {
+            if (save == null)
+            {
+                // 新的一局开始
+                row.PlayNum += 1;
+                save = new StageSaveData { CardId = cardId };
+                _context.StageSaveDataDbSet.Add(save);
+            }
+
+            save.NormalWinNum = Math.Max(save.NormalWinNum, result.NormalWinNum);
+            save.EliteWinNum = Math.Max(save.EliteWinNum, result.EliteWinNum);
+            save.BossWinNum = Math.Max(save.BossWinNum, result.BossWinNum);
+            return;
+        }
+
+        // 本局结束
+        row.NormalWinNum += Math.Max(save?.NormalWinNum ?? 0, result.NormalWinNum);
+        row.EliteWinNum += Math.Max(save?.EliteWinNum ?? 0, result.EliteWinNum);
+        row.BossWinNum += Math.Max(save?.BossWinNum ?? 0, result.BossWinNum);
+        if (result.FinalStageClearFlag)
+        {
+            row.ClearNum += 1;
         }
     }
 

@@ -67,6 +67,10 @@
         </ul>
     </div>
 
+}
+else if (Part == "leveldisplay")
+{
+    @* 玩家等级显示（从玩家设置-用户名里拆出来的独立菜单） *@
     <div class="box">
         <h3 class="col-stand fw-b">@localizer["playerlevel_section"]</h3>
         <ul>
@@ -208,9 +212,9 @@ else if (Part == "gauge")
         <ul>
             <li class="item pa-m">
                 <input type="text" class="input-txt" placeholder="@localizer["ui_search_placeholder"]"
-                       @bind="GaugeFilter" @bind:event="oninput" />
+                       @bind="GaugeFilter" @bind:event="oninput" @bind:after="ResetGaugePage" />
             </li>
-            @foreach (var gauge in FilteredGauges)
+            @foreach (var gauge in PagedGauges)
             {
                 var gaugeId = gauge.Id;
                 <li class="item pa-m">
@@ -232,6 +236,13 @@ else if (Part == "gauge")
                             <button class="btn-base" @onclick="() => SelectGauge(gaugeId)">@localizer["msg_pick"]</button>
                         </div>
                     </div>
+                </li>
+            }
+            @if (GaugePageCount > 1)
+            {
+                <li class="item pt-m pb-s">
+                    <WebUIInfinite.Client.Pages.Components.SnowPager
+                        Page="_gaugePage" PageCount="GaugePageCount" PageChanged="GoToGaugePage" />
                 </li>
             }
         </ul>
@@ -485,8 +496,14 @@ else if (Part == "bgm")
                         <button class="btn-base denial w100" @onclick="ResetBgm">@localizer["msg_reset"]</button>
                     </div>
                 </li>
-                <li class="item pa-m">
-                    <a href="javascript:void(0)" class="left-arrow" @onclick="() => CloseBgmEditorAsync()">@localizer["s_back"]</a>
+            </ul>
+        </div>
+        <div class="box">
+            <ul>
+                <li class="item">
+                    <a href="javascript:void(0)" class="left-arrow" @onclick="() => CloseBgmEditorAsync()">
+                        <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
+                    </a>
                 </li>
             </ul>
         </div>
@@ -672,6 +689,19 @@ else
     }
 
     private string GaugeFilter { get; set; } = string.Empty;
+
+    private const int GaugePageSize = 20;
+
+    private int _gaugePage = 1;
+
+    private IEnumerable<WebUIInfinite.Shared.Dto.Common.GeneralPreview> PagedGauges =>
+        FilteredGauges.Skip((_gaugePage - 1) * GaugePageSize).Take(GaugePageSize);
+
+    private int GaugePageCount => Math.Max(1, (int) Math.Ceiling(FilteredGauges.Count() / (double) GaugePageSize));
+
+    private void ResetGaugePage() => _gaugePage = 1;
+
+    private void GoToGaugePage(int page) => _gaugePage = Math.Clamp(page, 1, GaugePageCount);
 
     private uint CurrentGaugeId => CustomizeCardContext.BasicProfile.DefaultGaugeDesignId;
 

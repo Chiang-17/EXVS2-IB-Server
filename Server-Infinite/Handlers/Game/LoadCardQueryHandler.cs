@@ -7,6 +7,8 @@ using ServerInfinite.Constants;
 using ServerInfinite.Context.Tracker;
 using ServerInfinite.Persistence;
 using ServerInfinite.Processor.Tracker;
+using ServerInfinite.Models.Config;
+using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore;
 using ServerInfinite.Strategy.Team;
 
@@ -20,11 +22,15 @@ public class LoadCardQueryHandler : IRequestHandler<LoadCardQuery, Response>
     private readonly ServerDbContext _context;
     private readonly ITrackerCatalog _trackerCatalog;
 
-    public LoadCardQueryHandler(ILogger<LoadCardQueryHandler> logger, ServerDbContext context, ITrackerCatalog? trackerCatalog = null)
+    private readonly IOptions<CardServerConfig>? _config;
+
+    public LoadCardQueryHandler(ILogger<LoadCardQueryHandler> logger, ServerDbContext context, ITrackerCatalog? trackerCatalog = null,
+        IOptions<CardServerConfig>? config = null)
     {
         _logger = logger;
         _context = context;
         _trackerCatalog = trackerCatalog ?? TrackerCatalog.FromOutput();
+        _config = config;
     }
 
     public Task<Response> Handle(LoadCardQuery query, CancellationToken cancellationToken)
@@ -117,10 +123,21 @@ public class LoadCardQueryHandler : IRequestHandler<LoadCardQuery, Response>
             new MobileSuitStickerCommand(_context, trackers),
             new QuickTagCommand(_context),
             new LoadQuickStartInfoCommand(_context),
-            new LoadStageSaveDataCommand(_context)
+            new LoadStageSaveDataCommand(_context, _config),
+            new LoadBattleOptionCommand(_context)
         };
         
         mobileUserCommands.ForEach(command => command.Fill(cardProfile, mobileUserGroup));
+
+        // VS.ルートバトル 的 CPU 僚機：机台读 mobile_user_group.mst_mobile_suit_id / burst_type，
+        // 网页里设置了僚机就覆盖 triad partner 下发的值（官方就是这么做的）。
+        var routeBattleSetting = _context.RouteBattleSettingDbSet.AsNoTracking()
+            .FirstOrDefault(x => x.CardId == cardProfile.Id);
+        if (routeBattleSetting is { PartnerMobileSuitId: > 0 })
+        {
+            mobileUserGroup.MstMobileSuitId = routeBattleSetting.PartnerMobileSuitId;
+            mobileUserGroup.BurstType = routeBattleSetting.BurstType;
+        }
 
         // Diagnostic: log the exact command-message payload sent to the real game client so the
         // edit -> store -> send chain can be confirmed against a live card.
@@ -153,8 +170,12 @@ public class LoadCardQueryHandler : IRequestHandler<LoadCardQuery, Response>
                   $"right='{d.RightMessageText}'({d.RightMessageId}) end='{d.EndMessageText}'({d.EndMessageId})";
 
         _logger.LogInformation(
-            "LoadCard command messages for CardId={CardId}: MuteFlag={Mute} MessagePosition={Pos} AutoFlag={Auto} | solo[{Solo}] team[{Team}] instantTeam[{Inst}]",
+            "LoadCard command messages for CardId={CardId}: MuteFlag={Mute} MessagePosition={Pos} AutoFlag={Auto} | solo[{Solo}] team[{Team}] instantTeam[{Inst}] | battleOptions=[{Opt1},{Opt2},{Opt3}] routeStage={Stage}/{Difficulty} routePartnerMs={PartnerMs} finalMs={FinalMs} finalBurst={FinalBurst}",
             cardId, mug.MuteFlag, mug.MessagePosition, mug.CommandMessageAutoFlag,
-            Describe(mug.SoloCommandMessages), Describe(mug.TeamCommandMessages), Describe(mug.InstantTeamCommandMessages));
+            Describe(mug.SoloCommandMessages), Describe(mug.TeamCommandMessages), Describe(mug.InstantTeamCommandMessages),
+            mug.BattleOption1, mug.BattleOption2, mug.BattleOption3,
+            mug.save_data_info?.StageNum ?? 0, mug.save_data_info?.Difficulty ?? 0,
+            mug.save_data_info?.MstMobileSuitId ?? 0,
+            mug.MstMobileSuitId, mug.BurstType);
     }
 }

@@ -1,0 +1,170 @@
+@using WebUIInfinite.Client.Services.Name
+@using WebUIInfinite.Shared.Dto.History
+@inject INameService NameService
+
+@* Snow 风格的对战记录卡片：头部时间/模式/连胜，左右两侧机体横排 + 玩家名，中间 VS；整卡点进详情。 *@
+@if (_loading)
+{
+    <div class="official-subpanel">
+        <div class="official-subpanel-body">Loading...</div>
+    </div>
+}
+else
+{
+    <div class="snow-battle-list">
+        @foreach (var context in PageItems)
+        {
+            var playedAt = DateTimeOffset.FromUnixTimeSeconds((long) context.PlayedAt).ToLocalTime();
+            var ours = OurPlayers(context).ToList();
+            var theirs = TheirPlayers(context).ToList();
+            var streak = (context.SelfPlayer?.ConsecutiveWinCount ?? 0) + (context.IsWin ? 1 : 0);
+
+            <a class="snow-battle" href="@DetailUrl(context.BattleHistoryId)">
+                <span class="snow-battle-arrow"></span>
+                <div class="snow-battle-head">
+                    <span class="snow-battle-time">@playedAt.ToString("HH:mm")</span>
+                    <span class="snow-battle-mode">@ModeLabel(context.BattleMode)</span>
+                    @if (context.IsWin && streak > 1)
+                    {
+                        <span class="snow-battle-streak">@streak WINS</span>
+                    }
+                </div>
+
+                <div class="snow-battle-body">
+                    <div class="snow-battle-side">
+                        <span class="snow-battle-result @(context.IsWin ? "win" : "lose")">@(context.IsWin ? "WIN" : "LOSE")</span>
+                        <div class="snow-battle-team">
+                            @foreach (var player in ours)
+                            {
+                                @PlayerBlock(player)
+                            }
+                        </div>
+                    </div>
+
+                    <div class="snow-battle-vs">
+                        <span class="vs-img" aria-label="VS"></span>
+                    </div>
+
+                    <div class="snow-battle-side">
+                        <div class="snow-battle-team">
+                            @foreach (var player in theirs)
+                            {
+                                @EnemyBlock(player)
+                            }
+                        </div>
+                        <span class="snow-battle-result @(context.IsWin ? "lose" : "win")">@(context.IsWin ? "LOSE" : "WIN")</span>
+                    </div>
+                </div>
+            </a>
+        }
+    </div>
+
+    <WebUIInfinite.Client.Pages.Components.SnowPager Page="_page" PageCount="PageCount" PageChanged="OnPageChanged" />
+}
+
+@code {
+    private const int PageSize = 20;
+
+    [Parameter]
+    public List<BattleHistorySummary> BattleHistorySummaries { get; set; } = new();
+
+    /// <summary>当前页面模式（classmatch / offline），详情页返回时带上。</summary>
+    [Parameter]
+    public string? Mode { get; set; }
+
+    /// <summary>当前查看的日期，详情页返回时带上，回到当天的列表。</summary>
+    [Parameter]
+    public string? Day { get; set; }
+
+    private string DetailUrl(int battleHistoryId)
+    {
+        var query = new List<string>();
+
+        if (!string.IsNullOrEmpty(Mode))
+        {
+            query.Add("mode=" + Uri.EscapeDataString(Mode));
+        }
+
+        if (!string.IsNullOrEmpty(Day))
+        {
+            query.Add("day=" + Uri.EscapeDataString(Day));
+        }
+
+        var suffix = query.Count > 0 ? "?" + string.Join("&", query) : string.Empty;
+        return $"Records/Battle/{battleHistoryId}{suffix}";
+    }
+
+    private bool _loading = true;
+
+    private int _page = 1;
+
+    private int PageCount => Math.Max(1, (int) Math.Ceiling(BattleHistorySummaries.Count / (double) PageSize));
+
+    private IEnumerable<BattleHistorySummary> PageItems =>
+        BattleHistorySummaries.Skip((_page - 1) * PageSize).Take(PageSize);
+
+    protected override void OnInitialized()
+    {
+        _loading = true;
+    }
+
+    protected override void OnParametersSet()
+    {
+        _loading = false;
+        _page = 1;
+    }
+
+    private static IEnumerable<BattleHistoryPlayer> OurPlayers(BattleHistorySummary context)
+    {
+        if (context.SelfPlayer is not null)
+        {
+            yield return context.SelfPlayer;
+        }
+
+        if (context.Teammate is not null)
+        {
+            yield return context.Teammate;
+        }
+    }
+
+    private static IEnumerable<BattleHistoryPlayer> TheirPlayers(BattleHistorySummary context) =>
+        context.Opponents ?? new List<BattleHistoryPlayer>();
+
+    private RenderFragment PlayerBlock(BattleHistoryPlayer player) =>
+        @<div class="snow-battle-ms">
+            <img class="snow-battle-ms-img" src="@($"images/mobilesuit/{player.MobileSuitId}_0.webp")" alt="" />
+            <p class="snow-battle-ms-name">@PlayerName(player)</p>
+        </div>;
+
+    /// <summary>敌方机体图水平翻转（朝向与视角一致）。</summary>
+    private RenderFragment EnemyBlock(BattleHistoryPlayer player) =>
+        @<div class="snow-battle-ms">
+            <img class="snow-battle-ms-img flip-x" src="@($"images/mobilesuit/{player.MobileSuitId}_0.webp")" alt="" />
+            <p class="snow-battle-ms-name">@PlayerName(player)</p>
+        </div>;
+
+    private string PlayerName(BattleHistoryPlayer player) =>
+        player.HasCard ? player.PlayerName : localizer["s_foreign_player"];
+
+    private string ModeLabel(string mode)
+    {
+        if (string.IsNullOrEmpty(mode))
+        {
+            return string.Empty;
+        }
+
+        if (mode.EndsWith("Solo", StringComparison.OrdinalIgnoreCase))
+        {
+            return localizer["battle_records_solo"];
+        }
+
+        if (mode.EndsWith("Team", StringComparison.OrdinalIgnoreCase))
+        {
+            return localizer["battle_records_team"];
+        }
+
+        return localizer["results_mode_triad"];
+    }
+
+    private void OnPageChanged(int page) => _page = page;
+}

@@ -1137,7 +1137,7 @@
   <data name="s_more" xml:space="preserve"><value>もっと見る</value></data>
   <data name="s_help" xml:space="preserve"><value>ヘルプ</value></data>
   <data name="s_results" xml:space="preserve"><value>戦績</value></data>
-  <data name="s_basic_info" xml:space="preserve"><value>基本情報</value></data>
+  <data name="s_basic_info" xml:space="preserve"><value>プレイヤー設定</value></data>
   <data name="s_customize" xml:space="preserve"><value>カスタマイズ</value></data>
   <data name="s_gamepad" xml:space="preserve"><value>ゲームパッド キーコンフィグ</value></data>
   <data name="s_account" xml:space="preserve"><value>アカウント情報</value></data>
@@ -1666,4 +1666,520 @@
   <data name="profile_id_copied" xml:space="preserve">
     <value>プレイヤーIDをコピーしました</value>
   </data>
+	<data name="results_battle_history" xml:space="preserve">
+		<value>対戦履歴</value>
+	</data>
+	<data name="results_classmatch_history" xml:space="preserve">
+		<value>対戦記録</value>
+	</data>
+	<data name="results_route_battle" xml:space="preserve">
+		<value>VS.ルートバトル戦績</value>
+	</data>
+	<data name="results_practice_course" xml:space="preserve">
+		<value>練習戦績</value>
+	</data>
+	<data name="results_other_section" xml:space="preserve">
+		<value>その他</value>
+	</data>
+	<data name="results_unit_lose" xml:space="preserve">
+		<value>負</value>
+	</data>
+	<data name="results_no_history" xml:space="preserve">
+		<value>対戦履歴がありません。</value>
+	</data>
+	<data name="results_mode_classmatch" xml:space="preserve">
+		<value>クラスマッチ</value>
+	</data>
+	<data name="results_mode_offline" xml:space="preserve">
+		<value>店内対戦</value>
+	</data>
+	<data name="results_mode_triad" xml:space="preserve">
+		<value>トライアド</value>
+	</data>
+	<data name="results_mode_fes" xml:space="preserve">
+		<value>フェス</value>
+	</data>
+	<data name="results_mode_free" xml:space="preserve">
+		<value>フリー</value>
+	</data>
+	<data name="results_day_title" xml:space="preserve">
+		<value>{0} の対戦履歴</value>
+	</data>
+	<data name="results_unit_battles" xml:space="preserve">
+		<value>戦</value>
+	</data>
+	<data name="results_classmatch_battle_history" xml:space="preserve">
+		<value>対戦履歴</value>
+	</data>
+	<data name="results_offline_history" xml:space="preserve">
+		<value>店内対戦履歴</value>
+	</data>
+	<data name="results_classmatch_recent" xml:space="preserve">
+		<value>直近30日</value>
+	</data>
+	<data name="results_classmatch_no_daily" xml:space="preserve">
+		<value>直近30日のクラスマッチ対戦はありません。</value>
+	</data>
+	<data name="results_classmatch_empty" xml:space="preserve">
+		<value>クラスマッチの記録がありません。</value>
+	</data>
+	<data name="results_offline_stats" xml:space="preserve">
+		<value>店内対戦戦績</value>
+	</data>
+	<data name="results_section_classmatch" xml:space="preserve">
+		<value>クラスマッチG</value>
+	</data>
+	<data name="results_ms_classmatch_title" xml:space="preserve">
+		<value>機体別戦績（クラスマッチ）</value>
+	</data>
+	<data name="results_ms_offline_title" xml:space="preserve">
+		<value>機体別戦績（店内対戦）</value>
+	</data>
+	<data name="results_practice_mode_title" xml:space="preserve">
+		<value>プラクティスモード戦績</value>
+	</data>
+	<data name="results_practice_scene_title" xml:space="preserve">
+		<value>各シーン戦績</value>
+	</data>
+	<data name="results_practice_total_high" xml:space="preserve">
+		<value>トータルハイスコア</value>
+	</data>
+	<data name="results_practice_clear_count" xml:space="preserve">
+		<value>モードクリア回数</value>
+	</data>
+	<data name="results_practice_all_s" xml:space="preserve">
+		<value>オールSクリア回数</value>
+	</data>
+	<data name="results_practice_scene" xml:space="preserve">
+		<value>シーン{0}</value>
+	</data>
+	<data name="results_practice_scene_high" xml:space="preserve">
+		<value>シーンハイスコア</value>
+	</data>
+	<data name="results_practice_empty" xml:space="preserve">
+		<value>まだプラクティス戦績がありません。</value>
+	</data>
+	<data name="results_day_record_title" xml:space="preserve">
+		<value>{0}（{1}）</value>
+	</data>
+	<data name="s_route_battle" xml:space="preserve">
+		<value>VS.ルートバトル</value>
+	</data>
+	<data name="route_battle_partner" xml:space="preserve">
+		<value>出撃するCPU僚機</value>
+	</data>
+	<data name="route_battle_partner_unset" xml:space="preserve">
+		<value>未設定</value>
+	</data>
+	<data name="route_battle_burst" xml:space="preserve">
+		<value>EX-バーストタイプ</value>
+	</data>
+	<data name="route_battle_options" xml:space="preserve">
+		<value>出撃オプション</value>
+	</data>
+	<data name="route_battle_use_options" xml:space="preserve">
+		<value>出撃オプションを使用する</value>
+	</data>
+	<data name="route_battle_option_empty" xml:space="preserve">
+		<value>未装着</value>
+	</data>
+	<data name="route_battle_saved" xml:space="preserve">
+		<value>保存しました。</value>
+	</data>
+	<data name="route_battle_save_failed" xml:space="preserve">
+		<value>保存に失敗しました。</value>
+	</data>
+	<data name="route_battle_owned_points" xml:space="preserve">
+		<value>所持ポイント</value>
+	</data>
+	<data name="route_battle_total_points" xml:space="preserve">
+		<value>消費ポイント合計</value>
+	</data>
+	<data name="route_battle_equip" xml:space="preserve">
+		<value>装着</value>
+	</data>
+	<data name="route_battle_unequip" xml:space="preserve">
+		<value>解除</value>
+	</data>
+	<data name="route_battle_good_luck_note" xml:space="preserve">
+		<value>※[ ]の数値はグッドラック装着時の効果</value>
+	</data>
+	<data name="route_battle_points_not_enough" xml:space="preserve">
+		<value>※所持ポイントが足りないため設定できません</value>
+	</data>
+	<data name="route_battle_good_luck_invalid" xml:space="preserve">
+		<value>※グッドラックは効果が無い組み合わせでは設定できません</value>
+	</data>
+	<data name="route_battle_option_1_name" xml:space="preserve">
+		<value>AIレベルアップ</value>
+	</data>
+	<data name="route_battle_option_1_desc" xml:space="preserve">
+		<value>僚機のAIレベルを1つ [2つ] 上げる</value>
+	</data>
+	<data name="route_battle_option_2_name" xml:space="preserve">
+		<value>リザーブゲージ</value>
+	</data>
+	<data name="route_battle_option_2_desc" xml:space="preserve">
+		<value>戦力ゲージが0になったとき1回だけ1000～3000 [2000～4000] 回復する</value>
+	</data>
+	<data name="route_battle_option_3_name" xml:space="preserve">
+		<value>クラスダウン</value>
+	</data>
+	<data name="route_battle_option_3_desc" xml:space="preserve">
+		<value>1/3 [1/2] の確率でエリートバトルの敵のクラスが下がる</value>
+	</data>
+	<data name="route_battle_option_4_name" xml:space="preserve">
+		<value>ネガキャンセル</value>
+	</data>
+	<data name="route_battle_option_4_desc" xml:space="preserve">
+		<value>1/3 [1/2] の確率でイベントの選択肢のネガティブ効果を回避できる</value>
+	</data>
+	<data name="route_battle_option_5_name" xml:space="preserve">
+		<value>ボーナスアップ</value>
+	</data>
+	<data name="route_battle_option_5_desc" xml:space="preserve">
+		<value>1/3 [1/2] の確率で獲得できるボーナスが良くなる</value>
+	</data>
+	<data name="route_battle_option_6_name" xml:space="preserve">
+		<value>グッドラック</value>
+	</data>
+	<data name="route_battle_option_6_desc" xml:space="preserve">
+		<value>出撃オプションの確率や効果をアップさせる</value>
+	</data>
+	<data name="route_battle_option_7_name" xml:space="preserve">
+		<value>ステージシャッフル</value>
+	</data>
+	<data name="route_battle_option_7_desc" xml:space="preserve">
+		<value>出現するステージの並びを入れ替える</value>
+	</data>
+	<data name="route_record_title" xml:space="preserve">
+		<value>ルートバトル戦績</value>
+	</data>
+	<data name="route_record_normal_win" xml:space="preserve">
+		<value>通常戦クリア回数</value>
+	</data>
+	<data name="route_record_elite_win" xml:space="preserve">
+		<value>エリート戦クリア回数</value>
+	</data>
+	<data name="route_record_boss_win" xml:space="preserve">
+		<value>BOSS戦クリア回数</value>
+	</data>
+	<data name="route_record_recent" xml:space="preserve">
+		<value>各難易度の最新記録</value>
+	</data>
+	<data name="route_record_play_num" xml:space="preserve">
+		<value>出撃回数</value>
+	</data>
+	<data name="route_record_clear_num" xml:space="preserve">
+		<value>クリア回数</value>
+	</data>
+	<data name="route_record_total_score" xml:space="preserve">
+		<value>トータルクリアスコア</value>
+	</data>
+	<data name="route_record_total_time" xml:space="preserve">
+		<value>トータルクリアタイム</value>
+	</data>
+	<data name="route_record_stage" xml:space="preserve">
+		<value>ステージ {0}</value>
+	</data>
+	<data name="route_record_score" xml:space="preserve">
+		<value>クリアスコア</value>
+	</data>
+	<data name="route_record_time" xml:space="preserve">
+		<value>クリアタイム</value>
+	</data>
+	<data name="s_friend_group" xml:space="preserve">
+		<value>フレンド/グループ</value>
+	</data>
+	<data name="s_top_page" xml:space="preserve">
+		<value>トップページ</value>
+	</data>
+	<data name="s_close" xml:space="preserve">
+		<value>閉じる</value>
+	</data>
+	<data name="s_ms_fighting" xml:space="preserve">
+		<value>参戦機体</value>
+	</data>
+	<data name="s_level_display" xml:space="preserve">
+		<value>プレイヤーレベル表示</value>
+	</data>
+	<data name="s_route_battle_menu" xml:space="preserve">
+		<value>VS.ルートバトル</value>
+	</data>
+	<data name="s_export_local" xml:space="preserve">
+		<value>ローカルにエクスポート</value>
+	</data>
+	<data name="s_replay_config" xml:space="preserve">
+		<value>リプレイ設定</value>
+	</data>
+	<data name="replay_config_title" xml:space="preserve">
+		<value>リプレイ設定</value>
+	</data>
+	<data name="replay_config_view1" xml:space="preserve">
+		<value>視点1</value>
+	</data>
+	<data name="replay_config_view2" xml:space="preserve">
+		<value>視点2</value>
+	</data>
+	<data name="replay_config_timeline" xml:space="preserve">
+		<value>タイムバー表示</value>
+	</data>
+	<data name="replay_config_bgm" xml:space="preserve">
+		<value>対戦BGM設定のBGMを使用</value>
+	</data>
+	<data name="replay_config_hide_name" xml:space="preserve">
+		<value>他プレイヤーの名前を隠す</value>
+	</data>
+	<data name="replay_view_player" xml:space="preserve">
+		<value>プレイヤー</value>
+	</data>
+	<data name="replay_view_teammate" xml:space="preserve">
+		<value>僚機</value>
+	</data>
+	<data name="replay_view_enemy1" xml:space="preserve">
+		<value>敵1</value>
+	</data>
+	<data name="replay_view_enemy2" xml:space="preserve">
+		<value>敵2</value>
+	</data>
+	<data name="replay_view2_a1" xml:space="preserve">
+		<value>A-1 プレイヤー</value>
+	</data>
+	<data name="replay_view2_a2" xml:space="preserve">
+		<value>A-2 僚機</value>
+	</data>
+	<data name="replay_view2_b1" xml:space="preserve">
+		<value>B-1 敵1</value>
+	</data>
+	<data name="replay_view2_b2" xml:space="preserve">
+		<value>B-2 敵2</value>
+	</data>
+	<data name="replay_hide" xml:space="preserve">
+		<value>非表示</value>
+	</data>
+	<data name="replay_show" xml:space="preserve">
+		<value>表示</value>
+	</data>
+	<data name="replay_used" xml:space="preserve">
+		<value>使用する</value>
+	</data>
+	<data name="replay_unused" xml:space="preserve">
+		<value>使用しない</value>
+	</data>
+	<data name="replay_do_not_hide" xml:space="preserve">
+		<value>隠さない</value>
+	</data>
+	<data name="replay_config_saved" xml:space="preserve">
+		<value>保存しました。</value>
+	</data>
+	<data name="replay_config_save_failed" xml:space="preserve">
+		<value>保存に失敗しました。</value>
+	</data>
+	<data name="profile_setting_record" xml:space="preserve">
+		<value>サイト内の戦績を表示</value>
+	</data>
+	<data name="profile_record_total" xml:space="preserve">
+		<value>総合戦績</value>
+	</data>
+	<data name="profile_record_classmatch" xml:space="preserve">
+		<value>ランクマッチ戦績</value>
+	</data>
+	<data name="profile_record_shop" xml:space="preserve">
+		<value>店舗内戦績</value>
+	</data>
+	<data name="profile_setting_level" xml:space="preserve">
+		<value>プレイヤーレベルを表示</value>
+	</data>
+	<data name="profile_show" xml:space="preserve">
+		<value>表示</value>
+	</data>
+	<data name="profile_hide" xml:space="preserve">
+		<value>隠す</value>
+	</data>
+	<data name="profile_setting_team" xml:space="preserve">
+		<value>チーム情報を表示</value>
+	</data>
+	<data name="profile_setting_friend" xml:space="preserve">
+		<value>フレンド情報を表示</value>
+	</data>
+	<data name="profile_setting_qq" xml:space="preserve">
+		<value>連絡用QQ（このカードサイトのみ保存）</value>
+	</data>
+	<data name="profile_qq_placeholder" xml:space="preserve">
+		<value>連絡用QQ（空欄可）</value>
+	</data>
+	<data name="profile_member_total_record" xml:space="preserve">
+		<value>メンバー総合戦績</value>
+	</data>
+	<data name="profile_group_members" xml:space="preserve">
+		<value>チームメンバー一覧</value>
+	</data>
+	<data name="profile_no_group" xml:space="preserve">
+		<value>チームに所属していません</value>
+	</data>
+	<data name="profile_battle_unit" xml:space="preserve">
+		<value>戦</value>
+	</data>
+	<data name="profile_win_unit" xml:space="preserve">
+		<value>勝</value>
+	</data>
+	<data name="friend_tab" xml:space="preserve">
+		<value>フレンド</value>
+	</data>
+	<data name="team_tab" xml:space="preserve">
+		<value>チーム</value>
+	</data>
+	<data name="friend_add_title" xml:space="preserve">
+		<value>フレンド追加</value>
+	</data>
+	<data name="friend_target_placeholder" xml:space="preserve">
+		<value>相手のプレイヤーID</value>
+	</data>
+	<data name="friend_add_button" xml:space="preserve">
+		<value>追加</value>
+	</data>
+	<data name="friend_list_title" xml:space="preserve">
+		<value>フレンド一覧</value>
+	</data>
+	<data name="friend_incoming_title" xml:space="preserve">
+		<value>届いたフレンド申請</value>
+	</data>
+	<data name="friend_outgoing_title" xml:space="preserve">
+		<value>送信したフレンド申請</value>
+	</data>
+	<data name="friend_accept" xml:space="preserve">
+		<value>承認</value>
+	</data>
+	<data name="friend_reject" xml:space="preserve">
+		<value>拒否</value>
+	</data>
+	<data name="friend_remove" xml:space="preserve">
+		<value>解除</value>
+	</data>
+	<data name="friend_cancel" xml:space="preserve">
+		<value>取消</value>
+	</data>
+	<data name="friend_none" xml:space="preserve">
+		<value>フレンドがいません</value>
+	</data>
+	<data name="friend_requests_none" xml:space="preserve">
+		<value>申請はありません</value>
+	</data>
+	<data name="team_member_count" xml:space="preserve">
+		<value>メンバー数</value>
+	</data>
+	<data name="team_manage" xml:space="preserve">
+		<value>チーム管理</value>
+	</data>
+	<data name="team_not_joined" xml:space="preserve">
+		<value>チームに所属していません</value>
+	</data>
+	<data name="team_create_or_join" xml:space="preserve">
+		<value>チーム作成 / 参加</value>
+	</data>
+	<data name="s_mail" xml:space="preserve">
+		<value>メッセージ</value>
+	</data>
+	<data name="group_create_title" xml:space="preserve">
+		<value>チーム作成</value>
+	</data>
+	<data name="group_join_title" xml:space="preserve">
+		<value>チーム参加</value>
+	</data>
+	<data name="group_members_title" xml:space="preserve">
+		<value>チームメンバー</value>
+	</data>
+	<data name="group_token_title" xml:space="preserve">
+		<value>招待コード</value>
+	</data>
+	<data name="group_customize_title" xml:space="preserve">
+		<value>チーム管理</value>
+	</data>
+	<data name="group_name_rule" xml:space="preserve">
+		<value>チーム名 1〜12 文字</value>
+	</data>
+	<data name="group_name_placeholder" xml:space="preserve">
+		<value>チーム名を入力</value>
+	</data>
+	<data name="group_desc_placeholder" xml:space="preserve">
+		<value>チーム紹介（任意）</value>
+	</data>
+	<data name="group_create_button" xml:space="preserve">
+		<value>作成</value>
+	</data>
+	<data name="group_join_by_code" xml:space="preserve">
+		<value>招待コードで参加</value>
+	</data>
+	<data name="group_invite_placeholder" xml:space="preserve">
+		<value>招待コード</value>
+	</data>
+	<data name="group_join_button" xml:space="preserve">
+		<value>参加</value>
+	</data>
+	<data name="group_recruiting_title" xml:space="preserve">
+		<value>募集中のチーム</value>
+	</data>
+	<data name="group_recruiting_none" xml:space="preserve">
+		<value>募集中のチームはありません</value>
+	</data>
+	<data name="group_token_hint" xml:space="preserve">
+		<value>使い捨ての招待コードを発行します（24 時間有効）。</value>
+	</data>
+	<data name="group_token_generate" xml:space="preserve">
+		<value>招待コードを発行</value>
+	</data>
+	<data name="group_token_value" xml:space="preserve">
+		<value>招待コード</value>
+	</data>
+	<data name="group_token_expires" xml:space="preserve">
+		<value>有効期限</value>
+	</data>
+	<data name="group_plate_id" xml:space="preserve">
+		<value>プレート</value>
+	</data>
+	<data name="group_recruiting" xml:space="preserve">
+		<value>募集</value>
+	</data>
+	<data name="group_recruiting_open" xml:space="preserve">
+		<value>公開</value>
+	</data>
+	<data name="group_recruiting_closed" xml:space="preserve">
+		<value>非公開</value>
+	</data>
+	<data name="group_emblem_base" xml:space="preserve">
+		<value>エンブレム背景</value>
+	</data>
+	<data name="group_emblem_parts" xml:space="preserve">
+		<value>エンブレムパーツ</value>
+	</data>
+	<data name="group_emblem_effect" xml:space="preserve">
+		<value>エンブレムエフェクト</value>
+	</data>
+	<data name="group_transfer_title" xml:space="preserve">
+		<value>リーダー譲渡</value>
+	</data>
+	<data name="group_transfer_button" xml:space="preserve">
+		<value>譲渡</value>
+	</data>
+	<data name="group_quit_button" xml:space="preserve">
+		<value>チーム退出</value>
+	</data>
+	<data name="group_team_members" xml:space="preserve">
+		<value>チームメンバー</value>
+	</data>
+	<data name="group_team_token" xml:space="preserve">
+		<value>招待コード</value>
+	</data>
+	<data name="group_team_customize" xml:space="preserve">
+		<value>チーム管理</value>
+	</data>
+	<data name="group_no_team_hint" xml:space="preserve">
+		<value>チームを作成するか参加してください</value>
+	</data>
+	<data name="group_create_team" xml:space="preserve">
+		<value>チーム作成</value>
+	</data>
+	<data name="group_join_team" xml:space="preserve">
+		<value>チーム参加</value>
+	</data>
 </root>

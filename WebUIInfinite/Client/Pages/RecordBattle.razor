@@ -118,8 +118,8 @@ else
     <div class="box">
         <ul>
             <li class="item">
-                <a href="Records" class="right-arrow">
-                    <p class="fz-l fw-b col-stand pa-s">返回对局记录</p>
+                <a href="@BackUrl" class="left-arrow">
+                    <p class="fz-l fw-b col-stand pa-s">@localizer["s_back"]</p>
                 </a>
             </li>
         </ul>
@@ -131,6 +131,33 @@ else
 
     [Parameter]
     public int Id { get; set; }
+
+    /// <summary>列表页传过来的模式与日期，返回时恢复上一层列表。</summary>
+    [SupplyParameterFromQuery(Name = "mode")]
+    public string? Mode { get; set; }
+
+    [SupplyParameterFromQuery(Name = "day")]
+    public string? Day { get; set; }
+
+    private string BackUrl
+    {
+        get
+        {
+            var query = new List<string>();
+
+            if (!string.IsNullOrEmpty(Mode))
+            {
+                query.Add("mode=" + Uri.EscapeDataString(Mode));
+            }
+
+            if (!string.IsNullOrEmpty(Day))
+            {
+                query.Add("day=" + Uri.EscapeDataString(Day));
+            }
+
+            return query.Count > 0 ? "Records?" + string.Join("&", query) : "Records";
+        }
+    }
 
     private bool _loading = true;
 
