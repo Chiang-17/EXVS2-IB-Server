@@ -16,9 +16,9 @@ public class BattleHistoriesFiller : IViewCardContextFiller
 
     public async Task Fill(ViewCardContext viewCardContext)
     {
-        var battleHistories = await _httpClient.GetFromJsonAsync<List<BattleHistorySummary>>($"/ui/battle-history/get-recent-battle-histories/{viewCardContext.AccessCode}/{viewCardContext.ChipId}");
-        battleHistories.ThrowIfNull();
-
-        viewCardContext.BattleHistorySummaries = battleHistories;
+        var histories = await _httpClient.GetFromJsonAsync<List<BattleHistorySummary>>(
+            $"/ui/battle-history/get-recent-battle-histories/{viewCardContext.AccessCode}/{viewCardContext.ChipId}");
+        histories.ThrowIfNull();
+        viewCardContext.BattleHistorySummaries = histories;
     }
 }

@@ -33,61 +33,31 @@ public partial class MobileSuitUsages
         var burstUsages = await Http.GetFromJsonAsync<List<BurstUsageDto>>("/ui/usage/mobile-suit-stats/getBurstUsages");
         burstUsages.ThrowIfNull();
 
-        _mobileSuitUsageContext.MobileSuitUsages = mobileSuitUsages;
         _mobileSuitUsageContext.BurstUsages = burstUsages;
-        
-        MobileSuitDataService.GetWritableMobileSuitSortedById()
-            .ForEach(ms =>
-            {
-                if (ms.Id is < 1 or >= 50001)
-                {
-                    return;
-                }
-                
-                var aggregatedMobileSuit = (MobileSuit)ms.Clone();
-                
-                var usageRecord = _mobileSuitUsageContext.MobileSuitUsages
-                    .FirstOrDefault(usage => usage.MstMobileSuitId == aggregatedMobileSuit.Id);
+        var usageById = mobileSuitUsages.ToDictionary(usage => usage.MstMobileSuitId);
+        foreach (var ms in MobileSuitDataService.GetMobileSuitSortedById())
+        {
+            if (ms.Id == 0)
+                continue;
 
-                if (usageRecord is null)
-                {
-                    aggregatedMobileSuit.TotalBattleCount = 0;
-                    aggregatedMobileSuit.WinCount = 0;
-                    aggregatedMobileSuit.WinRate = 0;
-                }
-                else
-                {
-                    aggregatedMobileSuit.TotalBattleCount = usageRecord.AggregatedTotalBattle;
-                    aggregatedMobileSuit.WinCount = usageRecord.AggregatedTotalWin;
-                    aggregatedMobileSuit.WinRate = 100 * aggregatedMobileSuit.WinCount / aggregatedMobileSuit.TotalBattleCount;
-                }
-                
-                _mobileSuitUsageContext.AggregetedMobileSuits.Add(aggregatedMobileSuit);
+            var suit = (MobileSuit)ms.Clone();
+            var usage = usageById.GetValueOrDefault(ms.Id);
+            suit.TotalBattleCount = usage?.AggregatedTotalBattle ?? 0;
+            suit.WinCount = usage?.AggregatedTotalWin ?? 0;
+            suit.WinRate = suit.TotalBattleCount == 0 ? 0 : 100 * suit.WinCount / suit.TotalBattleCount;
+            _mobileSuitUsageContext.AggregetedMobileSuits.Add(suit);
 
-                if (aggregatedMobileSuit.Cost == 1500)
-                {
-                    _mobileSuitUsageContext.CostChartData[0] += aggregatedMobileSuit.TotalBattleCount;
-                    _mobileSuitUsageContext.CostWinData[0] += aggregatedMobileSuit.WinCount;
-                }
-                
-                if (aggregatedMobileSuit.Cost == 2000)
-                {
-                    _mobileSuitUsageContext.CostChartData[1] += aggregatedMobileSuit.TotalBattleCount;
-                    _mobileSuitUsageContext.CostWinData[1] += aggregatedMobileSuit.WinCount;
-                }
-                
-                if (aggregatedMobileSuit.Cost == 2500)
-                {
-                    _mobileSuitUsageContext.CostChartData[2] += aggregatedMobileSuit.TotalBattleCount;
-                    _mobileSuitUsageContext.CostWinData[2] += aggregatedMobileSuit.WinCount;
-                }
-                
-                if (aggregatedMobileSuit.Cost == 3000)
-                {
-                    _mobileSuitUsageContext.CostChartData[3] += aggregatedMobileSuit.TotalBattleCount;
-                    _mobileSuitUsageContext.CostWinData[3] += aggregatedMobileSuit.WinCount;
-                }
-            });
+            // A random selection and its rolled suit represent the same battle.
+            if (MobileSuit.IsRandomSelection(ms.Id))
+                continue;
+
+            var costIndex = Array.IndexOf(_mobileSuitUsageContext.CostChartLabels, ms.Cost.ToString());
+            if (costIndex < 0)
+                continue;
+
+            _mobileSuitUsageContext.CostChartData[costIndex] += suit.TotalBattleCount;
+            _mobileSuitUsageContext.CostWinData[costIndex] += suit.WinCount;
+        }
 
         _mobileSuitUsageContext.BurstPieChartData = _mobileSuitUsageContext.BurstUsages
             .Select(usage => (double) usage.AggregatedTotalBattle)

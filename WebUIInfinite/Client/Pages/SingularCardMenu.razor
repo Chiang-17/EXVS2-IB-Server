@@ -31,7 +31,22 @@
                     @localizer["cardviewdetail"]
                 </MudButton>
             </MudItem>
+            <MudItem xs="12" sm="6" Class="mx-auto">
+                <MudButton Color="Color.Error" FullWidth="true" Variant="Variant.Filled"
+                           StartIcon="@Icons.Material.Filled.Delete" OnClick="OnDeleteCardClicked"
+                           Disabled="@(_deleteDialogOpen || _cardProfile.CardId == 0 || _cardProfile.ChipId != ChipId)">
+                    @localizer["delete_card"]
+                </MudButton>
+            </MudItem>
         </MudGrid>
     </MudItem>
     <MudItem xs="2" Class="my-auto"></MudItem>
 </MudGrid>
+
+<MudMessageBox @ref="_deleteWarning" Title="@localizer["delete_card"]"
+               YesText="@localizer["dialog_ok"]" CancelText="@localizer["dialog_cancel"]">
+    <MessageContent>
+        <MudText>@localizer["delete_card_warning"]</MudText>
+        <MudText Color="Color.Error" Class="mt-2">@localizer["delete_card_irreversible"]</MudText>
+    </MessageContent>
+</MudMessageBox>

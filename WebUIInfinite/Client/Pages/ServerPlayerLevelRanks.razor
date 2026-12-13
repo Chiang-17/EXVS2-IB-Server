@@ -77,7 +77,7 @@ else
                         <MudTd DataLabel="@localizer["server_player_level_ranks_leaderboard_level"]" Class="cursor-pointer" Style="text-align:center; min-width:80px">
                             <MudItem xs="12" Class="my-auto">
                                 @{
-                                    var levelImage = $"images/player_level/0/{context.PlayerLevelId}.webp";
+                                    var levelImage = $"images/player_level/level/{context.PlayerLevelId}.webp";
                                 }
                                 @if (context.PlayerLevelId is >= 1 and <= 1000)
                                 {

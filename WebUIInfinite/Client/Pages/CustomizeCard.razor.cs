@@ -26,9 +26,9 @@ public partial class CustomizeCard
     private readonly List<BreadcrumbItem> _breadcrumbs = new();
     
     // Init Context
-    private readonly CustomizeCardContext _customizeCardContext = new();
+    private CustomizeCardContext _customizeCardContext = new();
     private readonly ButtonStatusContext _buttonStatusContext = new();
-    private readonly ProgressContext _progressContext = new();
+    private ProgressContext _progressContext = new();
     
     [Inject] private BasicProfileFiller _basicProfileFiller { get; set; } = null!;
     [Inject] private PlayerLevelProfileFiller _playerLevelProfileFiller { get; set; } = null!;
@@ -44,6 +44,7 @@ public partial class CustomizeCard
     // [Inject] private CpuTriadPartnerFiller _cpuTriadPartnerFiller { get; set; } = null!; // Triad CPU Partner disabled (Q1=B)
     // [Inject] private TeamResponseFiller _teamResponseFiller { get; set; } = null!; // Teams tab temporarily hidden
     [Inject] private GamepadConfigFiller _gamepadConfigFiller { get; set; } = null!;
+    [Inject] private ReplaySettingsFiller _replaySettingsFiller { get; set; } = null!;
     [Inject] private TrainingProfileFiller _trainingProfileFiller { get; set; } = null!;
     
     [Inject] private BasicProfileSaver _basicProfileSaver { get; set; } = null!;
@@ -59,29 +60,47 @@ public partial class CustomizeCard
     // [Inject] private CpuTriadPartnerSaver _cpuTriadPartnerSaver { get; set; } = null!; // Triad CPU Partner disabled (Q1=B)
     [Inject] private TeamSaver _teamSaver { get; set; } = null!;
     [Inject] private GamepadConfigSaver _gamepadConfigSaver { get; set; } = null!;
+    [Inject] private ReplaySettingsSaver _replaySettingsSaver { get; set; } = null!;
     [Inject] private TrainingProfileSaver _TrainingProfileSaver { get; set; } = null!;
     
     private bool _loading = true;
     
-    protected override async Task OnInitializedAsync()
+    protected override Task OnInitializedAsync()
     {
-        await base.OnInitializedAsync();
-
         EnableImagePreview = Configuration.GetValue<bool>("EnableImagePreview");
-        
         _breadcrumbs.Add(new BreadcrumbItem("Menu", href: $"Cards/SingularCardMenu/{ChipId}", disabled: false));
+        return LoadCard();
+    }
 
-        AccessCode = await JsRuntime.InvokeAsync<string>("accessCode.get");
-
-        if (string.IsNullOrEmpty(AccessCode))
+    private async Task LoadCard()
+    {
+        _errorMessage = null;
+        _loading = true;
+        try
         {
-            Snackbar.Add($"Invalid access code!", Severity.Error);
-            return;
-        }
+            AccessCode = await JsRuntime!.InvokeAsync<string>("accessCode.get");
+            if (string.IsNullOrWhiteSpace(AccessCode))
+            {
+                _errorMessage = localizer["invalid_user_login"];
+                return;
+            }
 
-        _customizeCardContext.AccessCode = AccessCode;
-        _customizeCardContext.ChipId = ChipId;
-        
+            _customizeCardContext = new CustomizeCardContext { AccessCode = AccessCode, ChipId = ChipId };
+            await FillCard();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning("Card editor load failed ({Error})", ex.GetType().Name);
+            _errorMessage = localizer["stats_load_error"];
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task FillCard()
+    {
         await _basicProfileFiller.Fill(_customizeCardContext);
         await _playerLevelProfileFiller.Fill(_customizeCardContext);
         await _naviProfileFiller.Fill(_customizeCardContext);
@@ -95,37 +114,37 @@ public partial class CustomizeCard
         // await _cpuTriadPartnerFiller.Fill(_customizeCardContext); // Triad CPU Partner disabled (Q1=B)
         // await _teamResponseFiller.Fill(_customizeCardContext); // Teams tab temporarily hidden
         await _gamepadConfigFiller.Fill(_customizeCardContext);
+        await _replaySettingsFiller.Fill(_customizeCardContext);
         await _trainingProfileFiller.Fill(_customizeCardContext);
     }
     
-    protected override void OnParametersSet()
-    {
-        _loading = false;
-    }
-    
-    private async Task SaveAll()
-    {
-        _buttonStatusContext.SaveAllButtonDisabled = true;
-        _progressContext.HideSaveAllProgress = "visible";
-        StateHasChanged();
+    private Task SaveAll() => Save(
+        _basicProfileSaver, _naviProfileSaver, _naviCostumeSaver, _favouriteMobileSuitSaver,
+        _msCostumeSaver, _msSkinSaver, _customMessageGroupSaver, _defaultStickerSettingSaver,
+        _mobileSuitStickerSettingsSaver, _gamepadConfigSaver, _replaySettingsSaver, _TrainingProfileSaver);
 
-        await _basicProfileSaver.Save(_customizeCardContext, _progressContext, Snackbar, StateHasChanged);
-        
-        await _naviProfileSaver.Save(_customizeCardContext, _progressContext, Snackbar, StateHasChanged);
-        await _naviCostumeSaver.Save(_customizeCardContext, _progressContext, Snackbar, StateHasChanged);
-        await _favouriteMobileSuitSaver.Save(_customizeCardContext, _progressContext, Snackbar, StateHasChanged);
-        await _msCostumeSaver.Save(_customizeCardContext, _progressContext, Snackbar, StateHasChanged);
-        await _msSkinSaver.Save(_customizeCardContext, _progressContext, Snackbar, StateHasChanged);
-        await _customMessageGroupSaver.Save(_customizeCardContext, _progressContext, Snackbar, StateHasChanged);
-        await _defaultStickerSettingSaver.Save(_customizeCardContext, _progressContext, Snackbar, StateHasChanged);
-        await _mobileSuitStickerSettingsSaver.Save(_customizeCardContext, _progressContext, Snackbar, StateHasChanged);
-        // await _cpuTriadPartnerSaver.Save(_customizeCardContext, _progressContext, Snackbar, StateHasChanged); // Triad CPU Partner disabled (Q1=B)
-        // await _teamSaver.Save(_customizeCardContext, _progressContext, Snackbar, StateHasChanged); // Teams tab temporarily hidden
-        await _gamepadConfigSaver.Save(_customizeCardContext, _progressContext, Snackbar, StateHasChanged);
-        await _TrainingProfileSaver.Save(_customizeCardContext, _progressContext, Snackbar, StateHasChanged);
-        
-        _progressContext.HideSaveAllProgress = "invisible";
-        _buttonStatusContext.SaveAllButtonDisabled = false;
-        StateHasChanged();
+    private async Task Save(params ICustomizeCardContentSaver[] sections)
+    {
+        if (_buttonStatusContext.SaveAllButtonDisabled) return;
+        _buttonStatusContext.SaveAllButtonDisabled = true;
+        if (sections.Length > 1)
+            _progressContext.HideSaveAllProgress = "visible";
+
+        try
+        {
+            foreach (var section in sections)
+                await section.Save(_customizeCardContext, _progressContext, Snackbar, StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning("Card save interrupted ({Error})", ex.GetType().Name);
+            Snackbar.Add(localizer["card_save_interrupted"], Severity.Error);
+            _progressContext = new ProgressContext();
+        }
+        finally
+        {
+            _progressContext.HideSaveAllProgress = "invisible";
+            _buttonStatusContext.SaveAllButtonDisabled = false;
+        }
     }
 }

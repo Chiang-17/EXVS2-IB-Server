@@ -68,11 +68,10 @@
                         </MudItem>
                         <MudItem xs="12" sm="5">
                             <MudGrid>
-                                @if (context.Opponents.Count == 2)
+                                @foreach (var opponent in context.Opponents.AsEnumerable().Reverse())
                                 {
-                                    <WebUIInfinite.Client.Pages.Components.View.Inner.OpponentGrid BattleHistoryPlayer="@context.Opponents[1]"/>
+                                    <WebUIInfinite.Client.Pages.Components.View.Inner.OpponentGrid BattleHistoryPlayer="@opponent"/>
                                 }
-                                <WebUIInfinite.Client.Pages.Components.View.Inner.OpponentGrid BattleHistoryPlayer="@context.Opponents[0]"/>
                             </MudGrid>
                         </MudItem>
                         <MudItem xs="12">
@@ -81,6 +80,9 @@
                     </MudGrid>
                 </MudTd>
             </RowTemplate>
+            <NoRecordsContent>
+                <MudText Class="pa-4">@localizer["stats_empty"]</MudText>
+            </NoRecordsContent>
             <PagerContent>
                 <MudTablePager PageSizeOptions="@(new []{ 10 })" />
             </PagerContent>

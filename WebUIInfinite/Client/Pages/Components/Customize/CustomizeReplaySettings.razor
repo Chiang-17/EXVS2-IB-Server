@@ -1,0 +1,121 @@
+@using WebUIInfinite.Client.Pages.Dialogs
+@using WebUIInfinite.Client.Services.Common
+@using WebUIInfinite.Client.Services.Name
+@using WebUIInfinite.Shared.Dto.Common
+@inherits BasicCustomizeComponent
+
+@inject IDialogService DialogService
+@inject ICommonDataService CommonDataService
+@inject INameService NameService
+
+<MudCard Class="my-2" Elevation="5">
+    <MudCardHeader>
+        <CardHeaderContent>
+            <MudText Typo="Typo.h6">@localizer["replay_settings"]</MudText>
+        </CardHeaderContent>
+        <CardHeaderActions>
+            <MudStack Row>
+                <MudProgressCircular Class="@ProgressContext.HideReplaySettingsProgress" Color="Color.Default" Indeterminate="true" />
+                <MudIconButton Icon="@Icons.Material.Filled.Save" Variant="Variant.Filled" OnClick="@SaveTask"
+                               Color="Color.Primary" Size="Size.Large" aria-label="save" Disabled="@Saving" />
+            </MudStack>
+        </CardHeaderActions>
+    </MudCardHeader>
+    <MudCardContent>
+        <MudGrid Class="align-center">
+            <MudItem xs="12" sm="6">
+                <MudSelect T="ReplayViewMode" Label="@localizer["replay_view_mode"]" Variant="Variant.Outlined"
+                           @bind-Value="Settings.ViewMode" ToStringFunc="@ViewModeLabel" Disabled="@Saving">
+                    @foreach (var mode in ViewModes)
+                    {
+                        <MudSelectItem Value="@mode" />
+                    }
+                </MudSelect>
+            </MudItem>
+            @if (Settings.ViewMode is ReplayViewMode.Player or ReplayViewMode.Dynamic)
+            {
+                <MudItem xs="12" sm="6">
+                    <MudSelect T="uint" Label="@localizer["replay_player_slot"]" Variant="Variant.Outlined"
+                               @bind-Value="Settings.PlayerSlot" Disabled="@Saving">
+                        <MudSelectItem Value="0u">A-1</MudSelectItem>
+                        <MudSelectItem Value="1u">A-2</MudSelectItem>
+                        <MudSelectItem Value="2u">B-1</MudSelectItem>
+                        <MudSelectItem Value="3u">B-2</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+            }
+            @if (Settings.ViewMode == ReplayViewMode.Team)
+            {
+                <MudItem xs="12" sm="6">
+                    <MudSelect T="uint" Label="@localizer["replay_team_slot"]" Variant="Variant.Outlined"
+                               @bind-Value="Settings.TeamSlot" Disabled="@Saving">
+                        <MudSelectItem Value="0u">A</MudSelectItem>
+                        <MudSelectItem Value="1u">B</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+            }
+            <MudItem xs="12">
+                <MudStack Row AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+                    <MudText>@localizer["replay_timeline"]</MudText>
+                    <MudSwitch T="bool" Color="Color.Primary" @bind-Value="Settings.Timeline"
+                               aria-label="@localizer["replay_timeline"]" Disabled="@ExplicitConfigDisabled" />
+                </MudStack>
+            </MudItem>
+            <MudItem xs="12">
+                <MudStack Row AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+                    <MudText>@localizer["replay_hide_name"]</MudText>
+                    <MudSwitch T="bool" Color="Color.Primary" @bind-Value="Settings.HideName"
+                               aria-label="@localizer["replay_hide_name"]" Disabled="@ExplicitConfigDisabled" />
+                </MudStack>
+            </MudItem>
+            <MudItem xs="10" sm="11">
+                <MudExpansionPanels>
+                    <MudExpansionPanel Text="@localizer["bgmlistorder"]" Disabled="@ExplicitConfigDisabled">
+                        @if (Settings.BgmIds.Length == 0)
+                        {
+                            <MudText Typo="Typo.body2">@localizer["replay_bgm_default"]</MudText>
+                        }
+                        else
+                        {
+                            @foreach (var id in Settings.BgmIds)
+                            {
+                                <MudText Typo="Typo.body2">@(NameService.GetLocalizedName(CommonDataService.GetBgmById(id)) ?? id.ToString())</MudText>
+                            }
+                        }
+                    </MudExpansionPanel>
+                </MudExpansionPanels>
+            </MudItem>
+            <MudItem xs="2" sm="1">
+                <MudIconButton Variant="Variant.Filled" Size="Size.Small" Icon="@Icons.Material.Filled.Edit" aria-label="edit"
+                               OnClick="EditBgmOrder" Disabled="@ExplicitConfigDisabled" />
+            </MudItem>
+        </MudGrid>
+    </MudCardContent>
+</MudCard>
+
+@code {
+    private static readonly ReplayViewMode[] ViewModes =
+        [ReplayViewMode.MatchCardPlayer, ReplayViewMode.Player, ReplayViewMode.Team, ReplayViewMode.Play, ReplayViewMode.Dynamic];
+
+    private ReplaySettings Settings => CustomizeCardContext.ReplaySettings;
+    private bool Saving => ProgressContext.HideReplaySettingsProgress == "visible";
+    private bool ExplicitConfigDisabled => Saving || Settings.ViewMode == ReplayViewMode.MatchCardPlayer;
+
+    private string ViewModeLabel(ReplayViewMode mode) => mode switch
+    {
+        ReplayViewMode.MatchCardPlayer => localizer["replay_view_card"],
+        ReplayViewMode.Player => localizer["replay_view_player"],
+        ReplayViewMode.Team => localizer["replay_view_team"],
+        ReplayViewMode.Play => localizer["replay_view_play"],
+        ReplayViewMode.Dynamic => localizer["replay_view_dynamic"],
+        _ => string.Empty
+    };
+
+    private async Task EditBgmOrder()
+    {
+        var parameters = new DialogParameters<ChangeBgmOrderDialog> { { dialog => dialog.Data, Settings.BgmIds } };
+        var dialog = await DialogService.ShowAsync<ChangeBgmOrderDialog>(localizer["dialogtitle_bgmorder"], parameters, OPTIONS);
+        if (await dialog.Result is { Canceled: false, Data: uint[] ids })
+            Settings.BgmIds = ids;
+    }
+}

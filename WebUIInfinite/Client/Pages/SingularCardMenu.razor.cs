@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using MudBlazor;
 using Throw;
+using WebUIInfinite.Client.Pages.Dialogs;
 using WebUIInfinite.Shared.Dto.Response;
 
 namespace WebUIInfinite.Client.Pages;
@@ -17,6 +18,9 @@ public partial class SingularCardMenu
     
     [Inject]
     private IJSRuntime? _jsRuntime { get; set; }
+
+    [Inject]
+    private IDialogService DialogService { get; set; } = null!;
     
     private BareboneCardProfile _cardProfile = new BareboneCardProfile()
     {
@@ -26,6 +30,8 @@ public partial class SingularCardMenu
     };
     
     private string? errorMessage = null;
+    private MudMessageBox _deleteWarning = null!;
+    private bool _deleteDialogOpen;
     
     protected override async Task OnInitializedAsync()
     {
@@ -61,5 +67,33 @@ public partial class SingularCardMenu
     private void OnViewCardClicked()
     {
         NavManager.NavigateTo($"Cards/ViewDetail/{ChipId}"); 
+    }
+
+    private async Task OnDeleteCardClicked()
+    {
+        var card = _cardProfile;
+        if (_deleteDialogOpen || card.CardId == 0 || card.ChipId != ChipId)
+            return;
+
+        _deleteDialogOpen = true;
+        try
+        {
+            var confirmed = await _deleteWarning.ShowAsync();
+            if (confirmed != true)
+                return;
+
+            var parameters = new DialogParameters<DeleteCardDialog> { { dialog => dialog.Card, card } };
+            var options = new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Small, BackdropClick = false, CloseOnEscapeKey = false };
+            var dialog = await DialogService.ShowAsync<DeleteCardDialog>(localizer["delete_card"], parameters, options);
+            if (await dialog.Result is { Canceled: false })
+            {
+                Snackbar.Add(localizer["delete_card_success"], Severity.Success);
+                NavManager.NavigateTo("/SingularCardLogin", replace: true);
+            }
+        }
+        finally
+        {
+            _deleteDialogOpen = false;
+        }
     }
 }

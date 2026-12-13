@@ -1,0 +1,46 @@
+@using WebUIInfinite.Shared.Dto.History
+@using WebUIInfinite.Shared.Dto.Enum
+
+<MudSimpleTable Dense Hover Elevation="0">
+    <thead>
+        <tr>
+            <th>@localizer[ByCost ? "server_mobile_suit_usages_cost" : "server_mobile_suit_usages_burst_type"]</th>
+            <th>@localizer["stats_battles"]</th>
+            <th>@localizer["server_mobile_suit_usages_cost_usage_rate"]</th>
+            <th>@localizer["server_mobile_suit_usages_table_win_rate"]</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var id in Options)
+        {
+            var results = Results.GetValueOrDefault(id);
+            <tr>
+                <td>
+                    @if (ByCost)
+                    {
+                        <MudImage Width="74" Src="@($"images/cost/{id}.webp")" Alt="@id.ToString()" />
+                    }
+                    else
+                    {
+                        <div class="d-flex align-center gap-2">
+                            <MudImage Width="44" Src="@($"images/bursts/{id}.webp")" Alt="" />
+                            @((BurstType)id)
+                        </div>
+                    }
+                </td>
+                <td>@results.Battles</td>
+                <td>@(Total == 0 ? "—" : ((double)results.Battles / Total).ToString("P1"))</td>
+                <td>@(results.Battles == 0 ? "—" : results.WinRate.ToString("P2"))</td>
+            </tr>
+        }
+    </tbody>
+</MudSimpleTable>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyDictionary<uint, MatchTotals> Results { get; set; } = null!;
+    [Parameter] public bool ByCost { get; set; }
+
+    private static readonly uint[] Costs = [3000, 2500, 2000, 1500];
+    private IEnumerable<uint> Options => ByCost ? Costs : BurstTypeUi.ChipSelectionOrder.Select(x => (uint)x);
+    private long Total => Results.Values.Sum(x => x.Battles);
+}

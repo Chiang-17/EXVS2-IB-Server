@@ -1,0 +1,15 @@
+@{
+    var skin = (MobileSuitId, SkinId);
+    var file = SkinId == 0 || _failedSkin == skin ? MobileSuitId.ToString() : $"{MobileSuitId}_{SkinId}";
+}
+<img @key="file" src="@($"images/mobile_suits/{file}.webp")" alt="" class="mud-image mud-image-fluid"
+     style="max-width: 100%; height: auto; @(Mirrored ? "transform: scaleX(-1);" : "")"
+     @onerror="() => _failedSkin = skin" />
+
+@code {
+    [Parameter] public uint MobileSuitId { get; set; }
+    [Parameter] public uint SkinId { get; set; }
+    [Parameter] public bool Mirrored { get; set; }
+
+    private (uint, uint)? _failedSkin;
+}

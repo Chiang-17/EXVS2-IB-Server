@@ -44,7 +44,8 @@
                     @if (title is not null && EnableImagePreview)
                     {
                         <div class="d-flex justify-center">
-                            <MudImage ObjectPosition="ObjectPosition.Center" Src="@titleImagePath" Fluid="true" ObjectFit="ObjectFit.Cover" Class="rounded-lg" Width="250"/>
+                            <MudImage ObjectPosition="ObjectPosition.Center" Src="@titleImagePath" Fluid="true" ObjectFit="ObjectFit.Cover" Class="rounded-lg" Width="250"
+                                      Style="@(titleEditDisabled ? "filter: grayscale(1); opacity: .55;" : null)" />
                         </div>
                     }
                     <div class="d-flex justify-center">

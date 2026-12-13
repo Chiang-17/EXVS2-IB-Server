@@ -1,0 +1,123 @@
+@using WebUIInfinite.Client.Services.Mastery
+@using WebUIInfinite.Client.Services.MS
+@using WebUIInfinite.Client.Services.Name
+@using WebUIInfinite.Shared.Dto.History
+@inject IMobileSuitDataService MobileSuits
+@inject INameService Names
+@inject IFamiliarityDataService Familiarity
+
+<MudTable Class="suit-statistics" T="SuitStatistics" Items="Statistics.Suits" Filter="Filter" Hover Elevation="3" RowsPerPage="5"
+          RowClass="cursor-pointer" OnRowClick="@(e => Toggle(e.Item))">
+    <ToolBarContent>
+        <MudText Typo="Typo.h6" Class="text-nowrap">@localizer["stats_suits"]</MudText>
+        <MudSpacer />
+        <MudTextField T="string" @bind-Value="_search" Immediate DebounceInterval="200" Clearable
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                      Placeholder="@localizer["search"]" Margin="Margin.Dense" Class="flex-grow-0" Style="width: 240px; max-width: 60%;" />
+    </ToolBarContent>
+    <HeaderContent>
+        <MudTh>@localizer["msdialog_ms"]</MudTh>
+        <MudTh>Cost</MudTh>
+        <MudTh>@localizer["msdialog_mastery"]</MudTh>
+        <MudTh><MudTableSortLabel T="SuitStatistics" SortBy="s => s.Results.Battles">@localizer["stats_battles"]</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel T="SuitStatistics" SortBy="s => s.Results.Wins">@localizer["server_mobile_suit_usages_table_win"]</MudTableSortLabel></MudTh>
+        <MudTh>@localizer["stats_losses"]</MudTh>
+        <MudTh><MudTableSortLabel T="SuitStatistics" SortBy="s => s.Results.WinRate">@localizer["server_mobile_suit_usages_table_win_rate"]</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel T="SuitStatistics" SortBy="s => s.Results.Battles">@localizer["server_mobile_suit_usages_cost_usage_rate"]</MudTableSortLabel></MudTh>
+        <MudTh />
+    </HeaderContent>
+    <RowTemplate>
+        @{
+            var id = context.MobileSuitId;
+            var cost = MobileSuits.GetMobileSuitById(id)?.Cost ?? 0;
+            var mastery = Familiarity.ResolveMsFamiliarity(context.Mastery);
+        }
+        <MudTd DataLabel="@localizer["msdialog_ms"]">
+            <MudStack AlignItems="AlignItems.Center" Spacing="1">
+                <MudImage Src="@($"images/mobile_suits/{id}.webp")" Width="110" Alt="" />
+                <MudText Typo="Typo.body2" Align="Align.Center">@SuitName(id)</MudText>
+            </MudStack>
+        </MudTd>
+        <MudTd DataLabel="Cost">
+            @if (cost > 0)
+            {
+                <MudImage Src="@($"images/cost/{cost}.webp")" Width="74" Alt="@cost.ToString()" />
+            }
+        </MudTd>
+        <MudTd DataLabel="@localizer["msdialog_mastery"]">
+            <MudImage Width="88" Src="@($"images/mastery/mobile_suit/{mastery.Id}.webp")" Alt="@mastery.Description" />
+        </MudTd>
+        <MudTd DataLabel="@localizer["stats_battles"]">@context.Results.Battles</MudTd>
+        <MudTd DataLabel="@localizer["server_mobile_suit_usages_table_win"]">@context.Results.Wins</MudTd>
+        <MudTd DataLabel="@localizer["stats_losses"]">@context.Results.Losses</MudTd>
+        <MudTd DataLabel="@localizer["server_mobile_suit_usages_table_win_rate"]">@(context.Results.Battles == 0 ? "—" : context.Results.WinRate.ToString("P2"))</MudTd>
+        <MudTd DataLabel="@localizer["server_mobile_suit_usages_cost_usage_rate"]">@(Statistics.Lifetime.Battles == 0 ? "—" : ((double)context.Results.Battles / Statistics.Lifetime.Battles).ToString("P2"))</MudTd>
+        <MudTd>
+            <MudIconButton Color="Color.Primary" Size="Size.Small" aria-label="@localizer["stats_performance"]"
+                           Icon="@(_expanded == id ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
+                           OnClick="@(() => Toggle(context))" />
+        </MudTd>
+    </RowTemplate>
+    <ChildRowContent>
+        @if (_expanded == context.MobileSuitId)
+        {
+            <tr>
+                <td colspan="9" class="suit-details pa-2 pa-sm-4">
+                    <MudStack Row Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Class="mb-3">
+                        <MudText Typo="Typo.subtitle2">@localizer["stats_last"]　@(context.LastPlayedAt == 0 ? "—" : DateTimeOffset.FromUnixTimeSeconds(context.LastPlayedAt).ToLocalTime().ToString("g"))</MudText>
+                        <MudText Typo="Typo.body2">@localizer["stats_other"]　@Math.Max(0, context.Mastery - context.Results.Battles)</MudText>
+                    </MudStack>
+                    <MudGrid>
+                        <MudItem xs="12" md="6"><PerformanceTable Data="context.Performance" Battles="context.Results.Battles" /></MudItem>
+                        <MudItem xs="12" md="6">
+                            @if (context.ByBurst.Count > 0)
+                            {
+                                <UsageTable Results="context.ByBurst" />
+                                <MudDivider Class="my-2" />
+                            }
+                            <MudSimpleTable Elevation="0" Dense>
+                                <thead><tr><th>@localizer["stats_rank"]</th><th>@localizer["stats_own"]</th><th>@localizer["stats_server"]</th></tr></thead>
+                                <tbody>
+                                    @foreach (var rank in Ranks(context))
+                                    {
+                                        <tr><td>@localizer[rank.Key]</td><td>@rank.Own</td><td>@rank.Server</td></tr>
+                                    }
+                                </tbody>
+                            </MudSimpleTable>
+                        </MudItem>
+                    </MudGrid>
+                </td>
+            </tr>
+        }
+    </ChildRowContent>
+    <NoRecordsContent><MudText Class="pa-4">@localizer["stats_empty"]</MudText></NoRecordsContent>
+    <PagerContent><MudTablePager PageSizeOptions="@(new[] { 5, 10, 25, 50 })" /></PagerContent>
+</MudTable>
+
+@code {
+    [Parameter, EditorRequired] public PlayerStatistics Statistics { get; set; } = null!;
+
+    private string? _search;
+    private uint? _expanded;
+
+    private void Toggle(SuitStatistics? suit) => _expanded = _expanded == suit?.MobileSuitId ? null : suit?.MobileSuitId;
+
+    private string SuitName(uint id) => MobileSuits.GetMobileSuitById(id) is null ? $"#{id}" : Names.GetMobileSuitName(id);
+
+    private bool Filter(SuitStatistics suit) => string.IsNullOrWhiteSpace(_search)
+        || suit.MobileSuitId.ToString().StartsWith(_search, StringComparison.Ordinal)
+        || SuitName(suit.MobileSuitId).Contains(_search, StringComparison.OrdinalIgnoreCase);
+
+    private IEnumerable<(string Key, string Own, string Server)> Ranks(SuitStatistics suit)
+    {
+        var results = suit.Results;
+        var server = suit.ServerRanks;
+        string Own(Func<MatchTotals, double> metric) => results.Battles == 0 ? "—"
+            : (1 + Statistics.Suits.Count(s => metric(s.Results) > metric(results))).ToString();
+
+        yield return ("stats_battles", Own(r => r.Battles), server?.Battles.ToString() ?? "—");
+        yield return ("server_mobile_suit_usages_table_win", Own(r => r.Wins), server?.Wins.ToString() ?? "—");
+        yield return ("server_mobile_suit_usages_table_win_rate", Own(r => r.WinRate), server?.WinRate.ToString() ?? "—");
+        yield return ("server_mobile_suit_usages_cost_usage_rate", Own(r => r.Battles), server?.Usage.ToString() ?? "—");
+    }
+}

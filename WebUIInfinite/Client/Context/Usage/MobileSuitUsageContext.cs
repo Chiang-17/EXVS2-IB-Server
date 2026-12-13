@@ -6,21 +6,21 @@ namespace WebUIInfinite.Client.Context.Usage;
 
 public class MobileSuitUsageContext
 {
-    public List<MobileSuitUsageDto> MobileSuitUsages { get; set; } = new();
     public List<MobileSuit> AggregetedMobileSuits { get; set; } = new();
     public int[] TablePageSizeOptions { get; set; }= { 25, 50, 100 };
     public List<BurstUsageDto> BurstUsages { get; set; } = new();
     public string[] BurstChartLabels = ["Extend", "Fighting", "Shooting"];
+    private static readonly string[] BurstColors = ["#00FF00", "#FF0000", "#0000FF"];
     public ChartOptions BurstPieChartOptions { get; set; } = new()
     {
-        ChartPalette = ["#92cbae", "#e93500", "#004790"]
+        ChartPalette = [.. BurstColors]
     };
     public double[] BurstPieChartData { get; set; } = [0, 0, 0];
     public ChartOptions BurstBarChartOptions { get; set; } = new()
     {
         ShowLegend = false,
         ShowLegendLabels = false,
-        ChartPalette = ["#000000", "#92cbae", "#e93500", "#004790", "#000000"]
+        ChartPalette = ["#000000", .. BurstColors, "#000000"]
     };
     public string[] BurstBarChartXAxisLabels { get; set; }= { "", "Extend", "Fighting", "Shooting", "" };
     public List<ChartSeries> BurstBarChartData = new()

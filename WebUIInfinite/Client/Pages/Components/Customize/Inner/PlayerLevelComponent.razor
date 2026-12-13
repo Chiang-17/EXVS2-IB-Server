@@ -1,34 +1,38 @@
 @using WebUIInfinite.Client.Context.CustomizeCard
+@using WebUIInfinite.Client.Pages.Dialogs
+@using WebUIInfinite.Shared.Dto.Player
+@inject IDialogService DialogService
 
-<MudCard Outlined="true" Class="my-2" Elevation="5">
+<MudCard Outlined="true" Class="my-2" Elevation="5"
+         Style="@(Disabled ? "filter: grayscale(1); opacity: .55;" : null)"
+         aria-disabled="@(Disabled ? "true" : "false")">
     <MudCardHeader>
         <MudText>@localizer["player_level_info"]</MudText>
     </MudCardHeader>
     <MudCardContent>
-        <MudGrid>
-            <MudItem xs="12" sm="3" Class="my-auto">
-                @{
-                    var levelImage = $"images/player_level/0/{CustomizeCardContext.PlayerLevelProfile.PlayerLevel}.webp";
-                }
-                @if (CustomizeCardContext.PlayerLevelProfile.PlayerLevel is >= 1 and <= 1000)
+        <div style="display: grid; grid-template-columns: 1fr minmax(0, 150px) 1fr; align-items: center; gap: 12px;">
+            <div style="grid-column: 2; position: relative; text-align: center;">
+                @if (PlayerLevelId is >= PlayerLevelProfile.MinEditableLevel and <= PlayerLevelProfile.MaxEditableLevel)
                 {
-                    <MudImage ObjectPosition="ObjectPosition.Center" Src="@levelImage" Width="150" Fluid="true" ObjectFit="ObjectFit.Cover"/>
+                    <img src="@($"images/player_level/level/{PlayerLevelId}.webp")"
+                         alt="@($"{localizer["player_level_input"]} {PlayerLevelId}")" style="display: block; width: 100%;" />
+                    @if (BadgeId <= PlayerLevelProfile.MaxBadgeId)
+                    {
+                        <img src="@($"images/player_level/badge/{BadgeId}.webp")" alt="@BadgeId.ToString()"
+                             style="position: absolute; left: 4%; top: 0; height: 100%;" />
+                    }
                 }
-                <MudText Align="Align.Center">Lv. @CustomizeCardContext.PlayerLevelProfile.PlayerLevel</MudText>
-            </MudItem>
-            <MudItem xs="12" sm="9" Class="mx-auto my-auto">
-                @{
-                    var targetExp = CustomizeCardContext.PlayerLevelProfile.ExpRequirement.Round1Exp;
-                    var currentExp = CustomizeCardContext.PlayerLevelProfile.CurrentExp;
+                else if (BadgeId <= PlayerLevelProfile.MaxBadgeId)
+                {
+                    <img src="@($"images/player_level/badge/{BadgeId}.webp")" alt="@BadgeId.ToString()" width="62" height="43" />
                 }
-                <MudProgressLinear Rounded="true" Color="Color.Tertiary" Striped="true" Size="Size.Large"
-                                   Min="0" Max="@(Math.Max(1u, targetExp))"
-                                   Value="@currentExp" Class="my-2"/>
-                <MudText Typo="Typo.subtitle2" Align="Align.Center">
-                    <b>EXP: @currentExp / @targetExp</b>
-                </MudText>
-            </MudItem>
-        </MudGrid>
+            </div>
+            <div>
+                <MudIconButton Variant="Variant.Filled" Size="Size.Small" Icon="@Icons.Material.Filled.Edit"
+                               aria-label="@localizer["badge_and_level_settings"]" Disabled="@Disabled"
+                               OnClick="OpenBadgeAndLevelDialog" />
+            </div>
+        </div>
     </MudCardContent>
 </MudCard>
 
@@ -37,8 +41,32 @@
     public CustomizeCardContext CustomizeCardContext { get; set; } = new();
 
     [Parameter]
-    public bool EnableImagePreview { get; set; } = true;
+    public EventCallback OnChanged { get; set; }
 
     [Parameter]
-    public EventCallback OnChanged { get; set; }
+    public bool Disabled { get; set; }
+
+    private uint BadgeId => CustomizeCardContext.PendingBadgeId ?? CustomizeCardContext.PlayerLevelProfile.BadgeId;
+    private uint PlayerLevelId => CustomizeCardContext.PendingPlayerLevelId ?? CustomizeCardContext.PlayerLevelProfile.PlayerLevel;
+
+    private async Task OpenBadgeAndLevelDialog()
+    {
+        var parameters = new DialogParameters<ChangeBadgeAndLevelDialog>
+        {
+            { x => x.BadgeId, BadgeId },
+            { x => x.PlayerLevelId, PlayerLevelId }
+        };
+        var dialog = await DialogService.ShowAsync<ChangeBadgeAndLevelDialog>(localizer["badge_and_level_settings"], parameters,
+            new DialogOptions { FullWidth = true, MaxWidth = MaxWidth.Medium });
+        if (await dialog.Result is { Canceled: false, Data: ChangeBadgeAndLevelDialog.Selection selection })
+        {
+            CustomizeCardContext.PendingBadgeId = selection.BadgeId == CustomizeCardContext.PlayerLevelProfile.BadgeId
+                ? null
+                : selection.BadgeId;
+            CustomizeCardContext.PendingPlayerLevelId = selection.PlayerLevelId == CustomizeCardContext.PlayerLevelProfile.PlayerLevel
+                ? null
+                : selection.PlayerLevelId;
+            await OnChanged.InvokeAsync();
+        }
+    }
 }

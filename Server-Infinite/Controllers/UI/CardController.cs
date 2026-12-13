@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using ServerInfinite.Dtos.Request;
 using ServerInfinite.Handlers.UI.Card;
+using WebUIInfinite.Shared.Dto.Common;
 using WebUIInfinite.Shared.Dto.Request;
 using WebUIInfinite.Shared.Dto.Response;
 
@@ -41,6 +42,13 @@ public class CardController : BaseController<CardController>
         var response = await _mediator.Send(new PostCardAuthorizationCommand(request));
         return response;
     }
+
+    [HttpPost("delete")]
+    [Produces("application/json")]
+    public async Task<ActionResult<BasicResponse>> Delete([FromBody] CardAuthorizationRequest request, CancellationToken cancellationToken)
+    {
+        return await _mediator.Send(new DeleteCardCommand(request), cancellationToken);
+    }
     
     [HttpGet("getBasicDisplayProfile/{accessCode}/{chipId}")]
     [Produces("application/json")]
@@ -56,5 +64,19 @@ public class CardController : BaseController<CardController>
     {
         var response = await _mediator.Send(new UpdateBasicProfileCommand(request));
         return response;
+    }
+
+    [HttpGet("getReplaySettings/{accessCode}/{chipId}")]
+    [Produces("application/json")]
+    public async Task<ActionResult<ReplaySettings>> GetReplaySettings(string accessCode, string chipId, CancellationToken cancellationToken)
+    {
+        return await _mediator.Send(new GetReplaySettingsQuery(accessCode, chipId), cancellationToken);
+    }
+
+    [HttpPost("updateReplaySettings")]
+    [Produces("application/json")]
+    public async Task<ActionResult<BasicResponse>> UpdateReplaySettings([FromBody] UpdateReplaySettingsRequest request, CancellationToken cancellationToken)
+    {
+        return await _mediator.Send(new UpdateReplaySettingsCommand(request), cancellationToken);
     }
 }

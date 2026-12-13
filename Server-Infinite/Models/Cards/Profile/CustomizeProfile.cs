@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using WebUIInfinite.Shared.Dto.Common;
 
 namespace ServerInfinite.Models.Cards.Profile;
 
@@ -32,6 +34,23 @@ public class CustomizeProfile : BaseEntity
     // When true the client restricts BGM playback to safe-mode tracks only.
     [Required]
     public bool BgmSafeMode { get; set; } = false;
+
+    public string? ReplaySettingsJson { get; set; }
+
+    public static ReplaySettings ReadReplaySettings(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return new();
+        try
+        {
+            var settings = JsonSerializer.Deserialize<ReplaySettings>(json);
+            return settings is { IsValid: true } ? settings : new();
+        }
+        catch (JsonException)
+        {
+            // A damaged optional setting must not block card editing or LM login.
+            return new();
+        }
+    }
 
     public virtual CardProfile CardProfile { get; set; } = null!;
 }

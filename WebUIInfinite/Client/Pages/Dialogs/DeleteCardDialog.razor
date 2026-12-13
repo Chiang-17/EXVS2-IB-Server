@@ -1,0 +1,66 @@
+@using System.Text.Json
+@using WebUIInfinite.Shared.Dto.Request
+@using WebUIInfinite.Shared.Dto.Response
+@inject HttpClient Http
+
+<MudDialog>
+    <DialogContent>
+        <MudStack>
+            <MudText>@localizer["delete_card_access_code_prompt"]</MudText>
+            <MudTextField T="string" @bind-Value="_accessCode" Label="@localizer["accesscode"]" InputType="InputType.Password"
+                          Variant="Variant.Outlined" Immediate="true" AutoFocus="true" Disabled="@_submitting" />
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Error">@_error</MudAlert>
+            }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel" Disabled="@_submitting">@localizer["dialog_cancel"]</MudButton>
+        <MudButton OnClick="ConfirmAsync" Variant="Variant.Filled" Color="Color.Error"
+                   Disabled="@(_submitting || string.IsNullOrWhiteSpace(_accessCode))">@localizer["dialog_ok"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+    [Parameter, EditorRequired] public BareboneCardProfile Card { get; set; } = null!;
+
+    private string _accessCode = string.Empty;
+    private string? _error;
+    private bool _submitting;
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task ConfirmAsync()
+    {
+        if (_submitting || string.IsNullOrWhiteSpace(_accessCode))
+            return;
+
+        _submitting = true;
+        _error = null;
+        try
+        {
+            using var response = await Http.PostAsJsonAsync("ui/card/delete", new CardAuthorizationRequest
+            {
+                CardId = Card.CardId,
+                ChipId = Card.ChipId,
+                AccessCode = _accessCode
+            });
+            response.EnsureSuccessStatusCode();
+            var result = await response.Content.ReadFromJsonAsync<BasicResponse>() ?? throw new JsonException();
+            if (result.Success)
+                MudDialog.Close(DialogResult.Ok(true));
+            else
+                _error = localizer["delete_card_invalid_access_code"];
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            _error = localizer["delete_card_error"];
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+}

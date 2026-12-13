@@ -2,8 +2,7 @@
 [Bb]in/
 [Oo]bj/
 
-# Publish & Logs
-publish/
+# Logs
 [Ll]ogs/
 
 # Image Resources
@@ -14,9 +13,6 @@ Server-Infinite/wwwroot/
 *.db
 *.db-shm
 *.db-wal
-
-# PowerShell Script
-publish.ps1
 
 # IDE / OS
 .vs/

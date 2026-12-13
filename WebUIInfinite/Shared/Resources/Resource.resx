@@ -108,4 +108,188 @@
   <data name="bgm_safe_mode_hint" xml:space="preserve">
     <value>Tips: Enabling Game Commentary Mode will disable BGM play settings.</value>
   </data>
+  <data name="gamepad_mapping_hint" xml:space="preserve">
+    <value>Button settings only apply in Normal Type (Custom) mode.</value>
+  </data>
+  <data name="communicationmessage_command_auto_flag_hint" xml:space="preserve">
+    <value>Enabling this setting skips the four directional custom messages (up, down, left, and right).</value>
+  </data>
+  <data name="replay_settings" xml:space="preserve">
+    <value>Replay Settings</value>
+  </data>
+  <data name="replay_view_mode" xml:space="preserve">
+    <value>Replay View</value>
+  </data>
+  <data name="replay_view_card" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="replay_view_player" xml:space="preserve">
+    <value>Player View</value>
+  </data>
+  <data name="replay_view_team" xml:space="preserve">
+    <value>Team View</value>
+  </data>
+  <data name="replay_view_play" xml:space="preserve">
+    <value>Play View</value>
+  </data>
+  <data name="replay_view_dynamic" xml:space="preserve">
+    <value>Dynamic View</value>
+  </data>
+  <data name="replay_player_slot" xml:space="preserve">
+    <value>Player Slot</value>
+  </data>
+  <data name="replay_team_slot" xml:space="preserve">
+    <value>Team Slot</value>
+  </data>
+  <data name="replay_timeline" xml:space="preserve">
+    <value>Show Timeline</value>
+  </data>
+  <data name="replay_hide_name" xml:space="preserve">
+    <value>Hide Other Players’ Names</value>
+  </data>
+  <data name="replay_bgm_default" xml:space="preserve">
+    <value>Default BGM</value>
+  </data>
+  <data name="accesscode" xml:space="preserve">
+    <value>Access Code</value>
+  </data>
+  <data name="dialog_cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="dialog_ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="delete_card" xml:space="preserve">
+    <value>Delete This Card</value>
+  </data>
+  <data name="delete_card_warning" xml:space="preserve">
+    <value>All information for this card will be permanently deleted. Are you sure you want to delete it?</value>
+  </data>
+  <data name="delete_card_irreversible" xml:space="preserve">
+    <value>This action cannot be undone.</value>
+  </data>
+  <data name="delete_card_access_code_prompt" xml:space="preserve">
+    <value>Enter the card’s Access Code to confirm.</value>
+  </data>
+  <data name="delete_card_invalid_access_code" xml:space="preserve">
+    <value>The Access Code is incorrect or the card no longer exists.</value>
+  </data>
+  <data name="delete_card_error" xml:space="preserve">
+    <value>Could not delete the card. Please try again.</value>
+  </data>
+  <data name="delete_card_success" xml:space="preserve">
+    <value>The card was deleted.</value>
+  </data>
+  <!-- Player statistics -->
+  <data name="stats_tab" xml:space="preserve">
+    <value>Battle Record</value>
+  </data>
+  <data name="stats_battles" xml:space="preserve">
+    <value>Battles</value>
+  </data>
+  <data name="stats_losses" xml:space="preserve">
+    <value>Losses</value>
+  </data>
+  <data name="stats_modes" xml:space="preserve">
+    <value>Overall Results</value>
+  </data>
+  <data name="stats_mode" xml:space="preserve">
+    <value>Mode</value>
+  </data>
+  <data name="stats_performance" xml:space="preserve">
+    <value>Performance</value>
+  </data>
+  <data name="stats_total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="stats_today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="stats_average" xml:space="preserve">
+    <value>Per battle</value>
+  </data>
+  <data name="stats_dealt" xml:space="preserve">
+    <value>Damage dealt</value>
+  </data>
+  <data name="stats_taken" xml:space="preserve">
+    <value>Damage taken</value>
+  </data>
+  <data name="stats_kills" xml:space="preserve">
+    <value>KOs</value>
+  </data>
+  <data name="stats_burst_damage" xml:space="preserve">
+    <value>Burst damage</value>
+  </data>
+  <data name="stats_flawless" xml:space="preserve">
+    <value>No-damage battles</value>
+  </data>
+  <data name="stats_streaks" xml:space="preserve">
+    <value>Ranked 10-win streaks</value>
+  </data>
+  <data name="stats_solo" xml:space="preserve">
+    <value>Local shuffle</value>
+  </data>
+  <data name="stats_team" xml:space="preserve">
+    <value>Local team</value>
+  </data>
+  <data name="stats_rank_solo" xml:space="preserve">
+    <value>Ranked shuffle</value>
+  </data>
+  <data name="stats_rank_team" xml:space="preserve">
+    <value>Ranked team</value>
+  </data>
+  <data name="stats_local_total" xml:space="preserve">
+    <value>Local total</value>
+  </data>
+  <data name="stats_rank_total" xml:space="preserve">
+    <value>Ranked total</value>
+  </data>
+  <data name="stats_sum" xml:space="preserve">
+    <value>All modes</value>
+  </data>
+  <data name="stats_suits" xml:space="preserve">
+    <value>Mobile Suit Results</value>
+  </data>
+  <data name="stats_last" xml:space="preserve">
+    <value>Last used</value>
+  </data>
+  <data name="stats_other" xml:space="preserve">
+    <value>Other modes (est.)</value>
+  </data>
+  <data name="stats_rank" xml:space="preserve">
+    <value>Ranking</value>
+  </data>
+  <data name="stats_own" xml:space="preserve">
+    <value>Your suits</value>
+  </data>
+  <data name="stats_server" xml:space="preserve">
+    <value>Server (same suit)</value>
+  </data>
+  <data name="screenshots_tab" xml:space="preserve">
+    <value>Game Screenshots</value>
+  </data>
+  <data name="screenshots_open" xml:space="preserve">
+    <value>Open Screenshots Folder</value>
+  </data>
+  <data name="screenshots_empty" xml:space="preserve">
+    <value>No screenshots have been saved for this card.</value>
+  </data>
+  <data name="screenshots_local_only" xml:space="preserve">
+    <value>Open the folder on the computer running the server.</value>
+  </data>
+  <data name="screenshots_open_error" xml:space="preserve">
+    <value>Could not open the screenshots folder.</value>
+  </data>
+  <data name="stats_empty" xml:space="preserve">
+    <value>No matching records</value>
+  </data>
+  <data name="stats_load_error" xml:space="preserve">
+    <value>Could not load player data. Please try again.</value>
+  </data>
+  <data name="card_save_interrupted" xml:space="preserve">
+    <value>Saving was interrupted. Some settings may not have been saved. Check them and try again.</value>
+  </data>
+  <data name="stats_retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
 </root>

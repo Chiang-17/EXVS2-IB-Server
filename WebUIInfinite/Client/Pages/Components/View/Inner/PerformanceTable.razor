@@ -1,0 +1,52 @@
+@using WebUIInfinite.Shared.Dto.History
+
+<MudSimpleTable Dense Hover Elevation="0">
+    <thead>
+        <tr>
+            <th>@localizer["stats_performance"]</th>
+            <th>@localizer["stats_total"]</th>
+            <th>@localizer["stats_average"]</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var (label, total, count) in Metrics())
+        {
+            <tr>
+                <td>@localizer[label]</td>
+                <td>@(count == 0 && Battles > 0 ? "—" : total.ToString("N0"))</td>
+                <td>@(count == 0 ? "—" : ((double)total / count).ToString("0.##"))</td>
+            </tr>
+        }
+        <tr>
+            <td>@localizer["stats_flawless"]</td>
+            <td>@Data.NoDamageBattles</td>
+            <td>—</td>
+        </tr>
+        @if (RankedWinStreaks.HasValue)
+        {
+            <tr>
+                <td>@localizer["stats_streaks"]</td>
+                <td>@RankedWinStreaks</td>
+                <td>—</td>
+            </tr>
+        }
+    </tbody>
+</MudSimpleTable>
+
+@code {
+    [Parameter, EditorRequired] public BattlePerformance Data { get; set; } = null!;
+    [Parameter] public long Battles { get; set; }
+    [Parameter] public uint? RankedWinStreaks { get; set; }
+
+    // Some older cards have cumulative counters but only partial round history.
+    private IEnumerable<(string Key, long Total, long Count)> Metrics()
+    {
+        yield return ("stats_dealt", Data.GivenDamage, Battles);
+        yield return ("stats_taken", Data.TakenDamage, Data.RecordedBattles);
+        yield return ("stats_kills", Data.Kills, Battles);
+        yield return ("battle_history_score", Data.Score, Data.RecordedBattles);
+        yield return ("battle_history_overheat", Data.Overheats, Data.RecordedBattles);
+        yield return ("battle_history_burst_count", Data.Bursts, Data.RecordedBattles);
+        yield return ("stats_burst_damage", Data.BurstDamage, Battles);
+    }
+}

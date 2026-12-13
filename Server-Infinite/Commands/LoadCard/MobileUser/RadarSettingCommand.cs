@@ -16,8 +16,8 @@ public class RadarSettingCommand : ILoadCardMobileUserCommand
     public void Fill(CardProfile cardProfile, Response.LoadCard.MobileUserGroup mobileUserGroup)
     {
         var generalSetting = _context.GeneralSettingDbSet
-            .First(x => x.CardProfile == cardProfile);
+            .FirstOrDefault(x => x.CardProfile == cardProfile);
         
-        mobileUserGroup.RadarType = generalSetting.FixPositionRadar;
+        mobileUserGroup.RadarType = generalSetting?.FixPositionRadar ?? false;
     }
 }

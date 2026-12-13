@@ -1,0 +1,108 @@
+@using System.Globalization
+@using WebUIInfinite.Shared.Dto.Player
+
+<style>
+    .player-badge-options {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+        gap: 8px;
+        max-height: 45vh;
+        overflow-y: auto;
+        padding: 2px;
+    }
+
+    button.player-badge-option {
+        color: var(--mud-palette-primary);
+        background-color: var(--mud-palette-primary-hover);
+    }
+
+    button.player-badge-option[aria-pressed="false"]:hover,
+    button.player-badge-option[aria-pressed="false"]:focus-visible {
+        background-color: rgba(var(--mud-palette-primary-rgb), 0.16);
+    }
+
+    button.player-badge-option[aria-pressed="true"] {
+        color: var(--mud-palette-primary-text);
+        background-color: var(--mud-palette-primary);
+    }
+
+    button.player-badge-option[aria-pressed="true"]:hover,
+    button.player-badge-option[aria-pressed="true"]:focus-visible {
+        background-color: var(--mud-palette-primary-darken);
+    }
+</style>
+
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="3">
+            <MudField Label="@localizer["player_level_settings"]" Variant="Variant.Outlined">
+                <MudStack Row AlignItems="AlignItems.Center" Style="width: 100%; min-width: 0;">
+                    <div style="flex: 0 1 150px; min-width: 72px; aspect-ratio: 224 / 76;">
+                        @if (SelectedLevel is uint level)
+                        {
+                            <img src="@($"images/player_level/level/{level}.webp")" alt="" style="display: block; width: 100%;" />
+                        }
+                    </div>
+                    <MudTextField T="string" @bind-Value="_levelText" Immediate="true" InputMode="InputMode.numeric"
+                                  Variant="Variant.Outlined" Label="@localizer["player_level_input"]"
+                                  Error="@(SelectedLevel is null)" ErrorText="@localizer["player_level_range_error"]"
+                                  Class="flex-grow-1" Style="min-width: 0;" />
+                </MudStack>
+            </MudField>
+            <MudField Label="@localizer["player_badge_settings"]" Variant="Variant.Outlined">
+                <div class="player-badge-options" style="width: 100%;">
+                    @for (uint id = 0; id <= PlayerLevelProfile.MaxBadgeId; id++)
+                    {
+                        var badgeId = id;
+                        <MudButton Variant="Variant.Text" Color="Color.Primary" Class="player-badge-option"
+                                   aria-pressed="@(_selectedBadgeId == badgeId ? "true" : "false")" OnClick="@(() => _selectedBadgeId = badgeId)">
+                            <MudStack AlignItems="AlignItems.Center" Spacing="0">
+                                <img src="@($"images/player_level/badge/{badgeId}.webp")" alt="" width="62" height="43" />
+                                <MudText Typo="Typo.caption">@badgeId</MudText>
+                            </MudStack>
+                        </MudButton>
+                    }
+                </div>
+            </MudField>
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Cancel())">@localizer["dialog_cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Disabled="@(SelectedLevel is null || _selectedBadgeId > PlayerLevelProfile.MaxBadgeId)"
+                   OnClick="Confirm">@localizer["dialog_ok"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = null!;
+
+    [Parameter]
+    public uint BadgeId { get; set; }
+
+    [Parameter]
+    public uint PlayerLevelId { get; set; }
+
+    public sealed record Selection(uint BadgeId, uint PlayerLevelId);
+
+    private uint _selectedBadgeId;
+    private string _levelText = string.Empty;
+
+    private uint? SelectedLevel =>
+        uint.TryParse(_levelText, NumberStyles.None, CultureInfo.InvariantCulture, out var level) &&
+        level is >= PlayerLevelProfile.MinEditableLevel and <= PlayerLevelProfile.MaxEditableLevel
+            ? level
+            : null;
+
+    protected override void OnInitialized()
+    {
+        _selectedBadgeId = BadgeId;
+        _levelText = PlayerLevelId.ToString(CultureInfo.InvariantCulture);
+    }
+
+    private void Confirm()
+    {
+        if (SelectedLevel is uint level && _selectedBadgeId <= PlayerLevelProfile.MaxBadgeId)
+            MudDialog.Close(DialogResult.Ok(new Selection(_selectedBadgeId, level)));
+    }
+}

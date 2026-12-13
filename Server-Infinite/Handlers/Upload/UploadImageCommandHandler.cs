@@ -10,6 +10,8 @@ public record UploadImageCommand(string CardId, string AccessToken, HttpRequest 
 
 public class UploadImageCommandHandler : IRequestHandler<UploadImageCommand, string>
 {
+    internal static string ImageDirectory => Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploadimage");
+
     private readonly ServerDbContext _context;
     private readonly IConfiguration _config;
 
@@ -50,9 +52,8 @@ public class UploadImageCommandHandler : IRequestHandler<UploadImageCommand, str
         await request.HttpRequest.Body.CopyToAsync(ms);
         var byteArray = ms.ToArray();
 
-        var targetPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/uploadimage/" + fileName);
-        var folderPath = Path.GetDirectoryName(targetPath) ?? throw new InvalidOperationException("Destination Folder is invalid");
-        Directory.CreateDirectory(folderPath);
+        Directory.CreateDirectory(ImageDirectory);
+        var targetPath = Path.Combine(ImageDirectory, fileName);
         
         await using StreamWriter outputFile = new StreamWriter(targetPath);
         outputFile.BaseStream.Write(byteArray, 0, byteArray.Length);

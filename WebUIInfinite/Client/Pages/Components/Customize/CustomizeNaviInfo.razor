@@ -26,32 +26,36 @@
                 </CardHeaderActions>
             </MudCardHeader>
             <MudCardContent>
-                <MudStack>
-                    @{
-                        var defaultUiNaviPath = $"images/navis/{CustomizeCardContext.NaviProfile.DefaultUiNaviId}.webp";
-
-                    }
-                    <MudItem xs="12">
-                        <MudGrid Justify="Justify.Center" Class="align-center">
-                            <MudItem xs="10" sm="5" Class="my-auto">
-                                <MudField Label="@localizer["navisetting_uinavigator"]" Variant="Variant.Outlined">
-                                    <MudGrid>
-                                        <MudItem xs="12" sm="12" Style="text-align: center;">
-                                            <MudImage ObjectPosition="ObjectPosition.Center" Src="@defaultUiNaviPath" Fluid="true" ObjectFit="ObjectFit.Cover" Width="120"/>
-                                        </MudItem>
-                                        <MudItem xs="12" sm="12" Style="padding-top: 0;">
-                                            <MudText Align="Align.Center" Typo="Typo.body2">@NameService.GetNavigatorName(CustomizeCardContext.NaviProfile.DefaultUiNaviId)</MudText>
-                                        </MudItem>
-                                    </MudGrid>
-                                </MudField>
-                            </MudItem>
-                            <MudItem xs="2" sm="1" Class="my-auto">
-                                <MudIconButton Variant="Variant.Filled" Size="Size.Small" Icon="@Icons.Material.Filled.Edit" aria-label="edit"
-                                               OnClick="() => OpenNaviChangeUiDialog()"/>
-                            </MudItem>
-                        </MudGrid>
+                @{
+                    var naviId = CustomizeCardContext.NaviProfile.DefaultUiNaviId;
+                    var defaultUiNaviPath = $"images/navis/{naviId}.webp";
+                }
+                <MudGrid Justify="Justify.Center" Class="align-center">
+                    <MudItem xs="10" sm="5">
+                        <MudField Label="@localizer["navisetting_navi"]" Variant="Variant.Outlined">
+                            <MudStack AlignItems="AlignItems.Center" Spacing="0" Style="width: 100%;">
+                                <MudImage ObjectPosition="ObjectPosition.Center" Src="@defaultUiNaviPath" Fluid="true" ObjectFit="ObjectFit.Cover" Width="120"/>
+                                <MudText Align="Align.Center" Typo="Typo.body2">@NameService.GetNavigatorName(naviId)</MudText>
+                            </MudStack>
+                        </MudField>
                     </MudItem>
-                </MudStack>
+                    <MudItem xs="2" sm="1">
+                        <MudIconButton Variant="Variant.Filled" Size="Size.Small" Icon="@Icons.Material.Filled.Edit" aria-label="edit"
+                                       OnClick="OpenNaviChangeUiDialog"/>
+                    </MudItem>
+                    <MudItem xs="12" sm="5">
+                        <div class="align-center gap-2" style="display: grid; grid-template-columns: auto auto; width: fit-content;">
+                            <MudText>@localizer["navigator_battle_notify"]</MudText>
+                            <MudSwitch T="bool" Color="Color.Primary"
+                                       @bind-Value="CustomizeCardContext.NaviProfile.BattleNavNotifyFlag"
+                                       aria-label="@localizer["navigator_battle_notify"]"/>
+                            <MudText>@localizer["navigator_battle_advise"]</MudText>
+                            <MudSwitch T="bool" Color="Color.Primary"
+                                       @bind-Value="CustomizeCardContext.NaviProfile.BattleNavAdviseFlag"
+                                       aria-label="@localizer["navigator_battle_advise"]"/>
+                        </div>
+                    </MudItem>
+                </MudGrid>
             </MudCardContent>
         </MudCard>
     </MudItem>
@@ -154,7 +158,9 @@
 
         if (!result.Canceled && result.Data != null)
         {
-            CustomizeCardContext.NaviProfile.DefaultUiNaviId = (result.Data as uint[])!.FirstOrDefault();
+            var naviId = (result.Data as uint[])!.FirstOrDefault();
+            CustomizeCardContext.NaviProfile.DefaultUiNaviId = naviId;
+            CustomizeCardContext.NaviProfile.DefaultBattleNaviId = naviId;
             StateHasChanged();
         }
     }

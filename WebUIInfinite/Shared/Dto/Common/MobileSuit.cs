@@ -2,6 +2,8 @@ namespace WebUIInfinite.Shared.Dto.Common;
 
 public class MobileSuit : IdValuePair, ICloneable
 {
+    public static bool IsRandomSelection(uint id) => id is > 50000 and < 60000 or >= 65530 and <= 65534;
+
     public string Pilot { get; set; } = string.Empty;
     public string PilotJP { get; set; } = string.Empty;
     public string PilotCN { get; set; } = string.Empty;

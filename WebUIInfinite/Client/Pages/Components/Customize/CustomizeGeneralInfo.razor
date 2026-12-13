@@ -73,7 +73,7 @@
                     <MudItem xs="12">
                         <WebUIInfinite.Client.Pages.Components.Customize.Inner.PlayerLevelComponent
                             CustomizeCardContext="@CustomizeCardContext"
-                            EnableImagePreview="@EnableImagePreview"
+                            Disabled="@(!OpenPlayerLevelDisplay)"
                             OnChanged="@(() => StateHasChanged())" />
                     </MudItem>
                     <MudItem xs="12">
@@ -125,6 +125,14 @@
                         </MudGrid>
                     </MudItem>
                     
+                    <MudItem xs="12">
+                        <WebUIInfinite.Client.Pages.Components.Customize.Inner.GaugeComponent
+                            Type="Basic"
+                            BasicProfile="@CustomizeCardContext.BasicProfile"
+                            DisplayLabel="@localizer["gauge"]"
+                            EnableImagePreview="@EnableImagePreview" />
+                    </MudItem>
+
                     @* Game Commentary Mode toggle (CustomizeGroup tag 5). *@
                     <MudItem xs="12">
                         <MudPaper Class="pa-4 my-2" Elevation="2">
@@ -184,14 +192,6 @@
                                 </MudGrid>
                             }
                         </MudPaper>
-                    </MudItem>
-                    
-                    <MudItem xs="12">
-                        <WebUIInfinite.Client.Pages.Components.Customize.Inner.GaugeComponent
-                            Type="Basic"
-                            BasicProfile="@CustomizeCardContext.BasicProfile"
-                            DisplayLabel="@localizer["gauge"]"
-                            EnableImagePreview="@EnableImagePreview" />
                     </MudItem>
                     
                     <MudExpansionPanels>

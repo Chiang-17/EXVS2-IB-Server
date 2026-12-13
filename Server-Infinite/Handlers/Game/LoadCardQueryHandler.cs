@@ -91,7 +91,10 @@ public class LoadCardQueryHandler : IRequestHandler<LoadCardQuery, Response>
             // corresponding subsystems (pcoin economy, player groups) are wired to real data.
             PcoinTicketNum = 0,
             GroupId = 0,
-            MarkerColorId = _context.GeneralSettingDbSet.First(x => x.CardProfile == cardProfile).MarkerColorId,
+            MarkerColorId = _context.GeneralSettingDbSet
+                .Where(x => x.CardId == cardProfile.Id)
+                .Select(x => x.MarkerColorId)
+                .FirstOrDefault(),
             online_tag_info = new Response.LoadCard.MobileUserGroup.OnlineTagInfo()
         };
         

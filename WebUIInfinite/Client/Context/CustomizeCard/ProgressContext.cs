@@ -15,5 +15,6 @@ public class ProgressContext
     public string HideTriadPartnerProgress { get; set; } = "invisible";
     public string HideTeamTagsProgress { get; set; } = "invisible";
     public string HideGamepadConfigProgress { get; set; } = "invisible";
+    public string HideReplaySettingsProgress { get; set; } = "invisible";
     public string HideTrainingProfileProgress { get; set; } = "invisible";
 }

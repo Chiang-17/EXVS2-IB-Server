@@ -7,15 +7,13 @@
 
 @{
     var mobileSuitId = BattleHistoryPlayer.MobileSuitId;
-    var skinId = BattleHistoryPlayer.SkinId;
     var pilotImagePath = $"images/pilots/{mobileSuitId}_{BattleHistoryPlayer.CostumeId}.webp";
-    var mobileSuitPath = $"images/mobile_suits/history/self/{mobileSuitId}_{skinId}.webp";
 }
 <MudItem xs="6" Style="margin-top: auto;">
     <MudImage ObjectPosition="ObjectPosition.Center" Src="@pilotImagePath" Fluid="true" ObjectFit="ObjectFit.Cover"/>
 </MudItem>
 <MudItem xs="6">
-    <MudImage ObjectPosition="ObjectPosition.Center" Src="@mobileSuitPath" Fluid="true" ObjectFit="ObjectFit.Cover"/>
+    <BattleSuitImage MobileSuitId="@mobileSuitId" SkinId="@BattleHistoryPlayer.SkinId" Mirrored="true" />
 </MudItem>
 @{
     var mobileSuit = @MobileSuitDataService.GetMobileSuitById(mobileSuitId);
@@ -72,15 +70,11 @@
     <MudImage ObjectPosition="ObjectPosition.Center" Src="@classImage" Width="90" Fluid="true" ObjectFit="ObjectFit.Cover"/>
 </MudItem>
 <MudItem sm="3" Class="my-auto">
-    @{
-        var levelImage = $"images/player_level/{BattleHistoryPlayer.PrestigeId}/{BattleHistoryPlayer.LevelId}.webp";
-
-        if (!BattleHistoryPlayer.HasCard)
-        {
-            levelImage = "images/player_level/NO_CARD.webp";
-        }
+    @if (BattleHistoryPlayer.HasCard && BattleHistoryPlayer.LevelId is >= 1 and <= 1000)
+    {
+        var levelImage = $"images/player_level/level/{BattleHistoryPlayer.LevelId}.webp";
+        <MudImage ObjectPosition="ObjectPosition.Center" Src="@levelImage" Width="90" Fluid="true" ObjectFit="ObjectFit.Cover"/>
     }
-    <MudImage ObjectPosition="ObjectPosition.Center" Src="@levelImage" Width="90" Fluid="true" ObjectFit="ObjectFit.Cover"/>
 </MudItem>
 <MudItem xs="2" Class="my-auto" Style="text-align: right;">
     @if (BattleHistoryPlayer.ConsecutiveWinCount >= 2)

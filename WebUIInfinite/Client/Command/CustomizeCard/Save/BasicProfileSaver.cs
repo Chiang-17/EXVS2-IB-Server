@@ -50,12 +50,28 @@ public class BasicProfileSaver : ICustomizeCardContentSaver
         {
             AccessCode = customizeCardContext.AccessCode,
             ChipId = customizeCardContext.ChipId,
-            BasicProfile = customizeCardContext.BasicProfile
+            BasicProfile = customizeCardContext.BasicProfile,
+            BadgeId = customizeCardContext.PendingBadgeId,
+            PlayerLevelId = customizeCardContext.PendingPlayerLevelId
         };
         
         var response = await _httpClient.PostAsJsonAsync("/ui/card/updateBasicProfile", dto);
         var result = await response.Content.ReadFromJsonAsync<BasicResponse>();
         result.ThrowIfNull();
+
+        if (result.Success && dto.BadgeId is uint badgeId)
+        {
+            customizeCardContext.PlayerLevelProfile.BadgeId = badgeId;
+            if (customizeCardContext.PendingBadgeId == badgeId)
+                customizeCardContext.PendingBadgeId = null;
+        }
+
+        if (result.Success && dto.PlayerLevelId is uint playerLevelId)
+        {
+            customizeCardContext.PlayerLevelProfile.PlayerLevel = playerLevelId;
+            if (customizeCardContext.PendingPlayerLevelId == playerLevelId)
+                customizeCardContext.PendingPlayerLevelId = null;
+        }
         
         _responseSnackService.ShowBasicResponseSnack(snackbar, result, _localizer["save_hint_cardinfo"]);
 

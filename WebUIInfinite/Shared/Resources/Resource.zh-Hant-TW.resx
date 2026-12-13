@@ -228,7 +228,7 @@
 		<value>遊玩記錄顯示選項</value>
 	</data>
     <data name="playerleveldisplay" xml:space="preserve">
-		<value>玩家等級顯示選項</value>
+		<value>玩家等級顯示</value>
 	</data>
     <data name="bgmlistorder" xml:space="preserve">
 		<value>BGM列表 / 順序</value>
@@ -542,7 +542,7 @@
 		<value>自動指令訊息</value>
 	</data>
     <data name="communicationmessage_command_auto_flag_hint" xml:space="preserve">
-		<value>Enabling this setting will ignore four verbal custom messages</value>
+		<value>啟用後將略過上、下、左、右四則自定義通訊。</value>
 	</data>
     <data name="communicationmessage_verbalmessagestart" xml:space="preserve">
 		<value>自定義通訊（開始）</value>
@@ -568,6 +568,9 @@
     <data name="gamepad_command_display" xml:space="preserve">
 		<value>指令提示</value>
 	</data>
+  <data name="gamepad_mapping_hint" xml:space="preserve">
+    <value>鍵位設置僅在Normal Type (Custom)下生效</value>
+  </data>
     <data name="gamepad_style_default" xml:space="preserve">
 		<value>預設</value>
 	</data>
@@ -703,7 +706,7 @@
 		<value>駕駛員圖片顯示</value>
 	</data>
 	<data name="sticker_cutin_image_use_pilot" xml:space="preserve">
-		<value>使用進場特寫作為駕駛員圖片</value>
+		<value>使用覺醒立繪作為駕駛員圖片</value>
 	</data>
 	<data name="sticker_costume_for_pilot" xml:space="preserve">
 		<value>駕駛員圖片換裝</value>
@@ -1131,4 +1134,194 @@
   <data name="main_title" xml:space="preserve"><value>主稱號</value></data>
   <data name="sub_title_1" xml:space="preserve"><value>副稱號1</value></data>
   <data name="sub_title_2" xml:space="preserve"><value>副稱號2</value></data>
+    <data name="badge_and_level_settings" xml:space="preserve">
+      <value>徽章與等級</value>
+    </data>
+    <data name="player_level_settings" xml:space="preserve">
+      <value>等級設定</value>
+    </data>
+    <data name="player_badge_settings" xml:space="preserve">
+      <value>徽章設定</value>
+    </data>
+    <data name="player_level_input" xml:space="preserve">
+      <value>玩家等級</value>
+    </data>
+    <data name="player_level_range_error" xml:space="preserve">
+      <value>請輸入 1 到 1000 的整數。</value>
+    </data>
+    <data name="dialog_cancel" xml:space="preserve">
+      <value>取消</value>
+    </data>
+    <data name="dialog_ok" xml:space="preserve">
+      <value>確定</value>
+    </data>
+  <data name="replay_settings" xml:space="preserve">
+    <value>重播設定</value>
+  </data>
+  <data name="replay_view_mode" xml:space="preserve">
+    <value>重播視角</value>
+  </data>
+  <data name="replay_view_card" xml:space="preserve">
+    <value>無</value>
+  </data>
+  <data name="replay_view_player" xml:space="preserve">
+    <value>玩家視角</value>
+  </data>
+  <data name="replay_view_team" xml:space="preserve">
+    <value>隊伍視角</value>
+  </data>
+  <data name="replay_view_play" xml:space="preserve">
+    <value>遊玩視角</value>
+  </data>
+  <data name="replay_view_dynamic" xml:space="preserve">
+    <value>動態視角</value>
+  </data>
+  <data name="replay_player_slot" xml:space="preserve">
+    <value>玩家位置</value>
+  </data>
+  <data name="replay_team_slot" xml:space="preserve">
+    <value>隊伍位置</value>
+  </data>
+  <data name="replay_timeline" xml:space="preserve">
+    <value>顯示時間軸</value>
+  </data>
+  <data name="replay_hide_name" xml:space="preserve">
+    <value>隱藏其他玩家名稱</value>
+  </data>
+  <data name="replay_bgm_default" xml:space="preserve">
+    <value>預設 BGM</value>
+  </data>
+  <data name="delete_card" xml:space="preserve">
+    <value>刪除此卡片</value>
+  </data>
+  <data name="delete_card_warning" xml:space="preserve">
+    <value>此卡片所有資訊將被徹底刪除，確認要刪除嗎？</value>
+  </data>
+  <data name="delete_card_irreversible" xml:space="preserve">
+    <value>此操作無法復原</value>
+  </data>
+  <data name="delete_card_access_code_prompt" xml:space="preserve">
+    <value>請輸入卡片 Access Code 以確認操作</value>
+  </data>
+  <data name="delete_card_invalid_access_code" xml:space="preserve">
+    <value>Access Code 不正確，或此卡片已不存在。</value>
+  </data>
+  <data name="delete_card_error" xml:space="preserve">
+    <value>無法刪除此卡片，請再試一次。</value>
+  </data>
+  <data name="delete_card_success" xml:space="preserve">
+    <value>已刪除此卡片。</value>
+  </data>
+  <!-- Player statistics -->
+  <data name="stats_tab" xml:space="preserve">
+    <value>戰績資訊</value>
+  </data>
+  <data name="stats_battles" xml:space="preserve">
+    <value>場次</value>
+  </data>
+  <data name="stats_losses" xml:space="preserve">
+    <value>敗場</value>
+  </data>
+  <data name="stats_modes" xml:space="preserve">
+    <value>總體戰績</value>
+  </data>
+  <data name="stats_mode" xml:space="preserve">
+    <value>模式</value>
+  </data>
+  <data name="stats_performance" xml:space="preserve">
+    <value>戰鬥數據</value>
+  </data>
+  <data name="stats_total" xml:space="preserve">
+    <value>累計</value>
+  </data>
+  <data name="stats_today" xml:space="preserve">
+    <value>今日</value>
+  </data>
+  <data name="stats_average" xml:space="preserve">
+    <value>場均</value>
+  </data>
+  <data name="stats_dealt" xml:space="preserve">
+    <value>輸出傷害</value>
+  </data>
+  <data name="stats_taken" xml:space="preserve">
+    <value>承受傷害</value>
+  </data>
+  <data name="stats_kills" xml:space="preserve">
+    <value>擊破數</value>
+  </data>
+  <data name="stats_burst_damage" xml:space="preserve">
+    <value>覺醒傷害</value>
+  </data>
+  <data name="stats_flawless" xml:space="preserve">
+    <value>無傷場次</value>
+  </data>
+  <data name="stats_streaks" xml:space="preserve">
+    <value>排位十連勝次數</value>
+  </data>
+  <data name="stats_solo" xml:space="preserve">
+    <value>店內隨機</value>
+  </data>
+  <data name="stats_team" xml:space="preserve">
+    <value>店內組隊</value>
+  </data>
+  <data name="stats_rank_solo" xml:space="preserve">
+    <value>排位隨機</value>
+  </data>
+  <data name="stats_rank_team" xml:space="preserve">
+    <value>排位組隊</value>
+  </data>
+  <data name="stats_local_total" xml:space="preserve">
+    <value>店內合計</value>
+  </data>
+  <data name="stats_rank_total" xml:space="preserve">
+    <value>排位合計</value>
+  </data>
+  <data name="stats_sum" xml:space="preserve">
+    <value>合計</value>
+  </data>
+  <data name="stats_suits" xml:space="preserve">
+    <value>機體戰績</value>
+  </data>
+  <data name="stats_last" xml:space="preserve">
+    <value>最近使用</value>
+  </data>
+  <data name="stats_other" xml:space="preserve">
+    <value>其他模式場次（估算）</value>
+  </data>
+  <data name="stats_rank" xml:space="preserve">
+    <value>排名</value>
+  </data>
+  <data name="stats_own" xml:space="preserve">
+    <value>個人機體排名</value>
+  </data>
+  <data name="stats_server" xml:space="preserve">
+    <value>全服同機體排名</value>
+  </data>
+  <data name="screenshots_tab" xml:space="preserve">
+    <value>遊戲截圖</value>
+  </data>
+  <data name="screenshots_open" xml:space="preserve">
+    <value>開啟圖片儲存路徑</value>
+  </data>
+  <data name="screenshots_empty" xml:space="preserve">
+    <value>此卡片暫無遊戲截圖。</value>
+  </data>
+  <data name="screenshots_local_only" xml:space="preserve">
+    <value>請在執行伺服器的電腦上開啟儲存路徑。</value>
+  </data>
+  <data name="screenshots_open_error" xml:space="preserve">
+    <value>無法開啟圖片儲存路徑。</value>
+  </data>
+  <data name="stats_empty" xml:space="preserve">
+    <value>暫無符合條件的紀錄</value>
+  </data>
+  <data name="stats_load_error" xml:space="preserve">
+    <value>無法載入玩家資料，請稍後重試。</value>
+  </data>
+  <data name="card_save_interrupted" xml:space="preserve">
+    <value>儲存中斷，部分設定可能未儲存。請確認後重試。</value>
+  </data>
+  <data name="stats_retry" xml:space="preserve">
+    <value>重試</value>
+  </data>
 </root>

@@ -5,6 +5,7 @@ namespace WebUIInfinite.Shared.Dto.History;
 public class BattleHistorySummary
 {
     public required int BattleHistoryId { get; set; }
+    public string BattleMode { get; set; } = string.Empty;
     public required ulong PlayedAt { get; set; }
     public required bool IsWin { get; set; }
     public required uint ElapsedSeconds { get; set; }

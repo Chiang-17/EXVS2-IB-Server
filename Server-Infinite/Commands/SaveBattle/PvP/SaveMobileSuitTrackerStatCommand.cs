@@ -17,43 +17,30 @@ public class SaveMobileSuitTrackerStatCommand : ISaveBattleDataCommand
 
     public void Save(CardProfile cardProfile, BattleResultContext battleResultContext)
     {
+        var suits = battleResultContext.MobileSuitMasteryDomain;
+        Record(cardProfile, battleResultContext, suits.ActualMobileSuitId);
+        if (suits.RandomMobileSuitId is uint randomId)
+            Record(cardProfile, battleResultContext, randomId);
+    }
+
+    private void Record(CardProfile cardProfile, BattleResultContext battleResultContext, uint mobileSuitId)
+    {
         var commonDomain = battleResultContext.CommonDomain;
-        var mobileSuitMasteryDomain = battleResultContext.MobileSuitMasteryDomain;
         var battleStatisticDomain = battleResultContext.BattleStatisticDomain;
         var isWin = commonDomain.IsWin;
-        var noDamageBattleCount = battleStatisticDomain.NoDamageFlag ? 1u : 0u;
         var tenConsecutiveWinCount = battleStatisticDomain.ConsecutiveWinCount == 10 ? 1u : 0u;
-        
+
         var mobileSuitPvPStatistic = _context.MobileSuitPvPStatisticDbSet
-            .FirstOrDefault(x => 
-                x.CardProfile == cardProfile && 
-                x.MstMobileSuitId == mobileSuitMasteryDomain.ActualMobileSuitId
-            );
+            .FirstOrDefault(x => x.CardId == cardProfile.Id && x.MstMobileSuitId == mobileSuitId);
 
         if (mobileSuitPvPStatistic is null)
         {
-            var newMsPvPStatistic = new MobileSuitPvPStatistic()
+            mobileSuitPvPStatistic = new MobileSuitPvPStatistic
             {
                 CardProfile = cardProfile,
-                MstMobileSuitId = mobileSuitMasteryDomain.ActualMobileSuitId,
-                TotalBattleCount = 1,
-                TotalWinCount = isWin ? 1u : 0u,
-                TotalGivenDamage = battleStatisticDomain.TotalGivenDamage,
-                TotalEnemyDefeatedCount = battleStatisticDomain.TotalEnemyDefeatedCount,
-                TotalNoDamageBattleCount = noDamageBattleCount,
-                TotalExBurstDamage = battleStatisticDomain.TotalExBurstDamage
+                MstMobileSuitId = mobileSuitId
             };
-
-            if (commonDomain.BattleMode == BattleModeConstant.ClassMatchSolo 
-                || commonDomain.BattleMode == BattleModeConstant.ClassMatchTeam)
-            {
-                newMsPvPStatistic.TotalClassMatchTenConsecutiveWinCount = tenConsecutiveWinCount;
-            }
-            
-            _context.Add(newMsPvPStatistic);
-            _context.SaveChanges();
-
-            return;
+            _context.Add(mobileSuitPvPStatistic);
         }
 
         mobileSuitPvPStatistic.TotalBattleCount += 1;

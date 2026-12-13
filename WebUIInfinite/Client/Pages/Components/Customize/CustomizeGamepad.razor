@@ -30,7 +30,7 @@
                             <MudSelectItem Value="@((uint)0)">No Gamepad</MudSelectItem>
                             <MudSelectItem Value="@((uint)1)">Lite Type</MudSelectItem>
                             <MudSelectItem Value="@((uint)2)">Normal Type (Default)</MudSelectItem>
-                            <MudSelectItem Value="@((uint)3)">Normal Type (Custom)</MudSelectItem>
+                            <MudSelectItem Value="@CustomGamepadStyle">Normal Type (Custom)</MudSelectItem>
                         </MudSelect>
                     </MudItem>
                     <MudItem xs="6">
@@ -41,7 +41,8 @@
                         </MudSelect>
                     </MudItem>
                     <MudItem xs="6">
-                        <MudSelect Label="@localizer["gamepadsquare"]" @bind-Value="CustomizeCardContext.GamepadConfig.XKey" T="uint" Variant="Variant.Outlined">
+                        <MudSelect Label="@localizer["gamepadsquare"]" @bind-Value="CustomizeCardContext.GamepadConfig.XKey" T="uint" Variant="Variant.Outlined"
+                                   Disabled="@CustomBindingsDisabled">
                             @foreach (var button in GamepadDataService.GetSortedGamepadOptionList())
                             {
                                 <MudSelectItem Value="button.Id">@NameService.GetLocalizedName(button)</MudSelectItem>
@@ -49,7 +50,8 @@
                         </MudSelect>
                     </MudItem>
                     <MudItem xs="6">
-                        <MudSelect Label="@localizer["gamepadtriangle"]" @bind-Value="CustomizeCardContext.GamepadConfig.YKey" T="uint" Variant="Variant.Outlined">
+                        <MudSelect Label="@localizer["gamepadtriangle"]" @bind-Value="CustomizeCardContext.GamepadConfig.YKey" T="uint" Variant="Variant.Outlined"
+                                   Disabled="@CustomBindingsDisabled">
                             @foreach (var button in GamepadDataService.GetSortedGamepadOptionList())
                             {
                                 <MudSelectItem Value="button.Id">@NameService.GetLocalizedName(button)</MudSelectItem>
@@ -57,7 +59,8 @@
                         </MudSelect>
                     </MudItem>
                     <MudItem xs="6">
-                        <MudSelect Label="@localizer["gamepadcross"]" @bind-Value="CustomizeCardContext.GamepadConfig.AKey" T="uint" Variant="Variant.Outlined">
+                        <MudSelect Label="@localizer["gamepadcross"]" @bind-Value="CustomizeCardContext.GamepadConfig.AKey" T="uint" Variant="Variant.Outlined"
+                                   Disabled="@CustomBindingsDisabled">
                             @foreach (var button in GamepadDataService.GetSortedGamepadOptionList())
                             {
                                 <MudSelectItem Value="button.Id">@NameService.GetLocalizedName(button)</MudSelectItem>
@@ -65,7 +68,8 @@
                         </MudSelect>
                     </MudItem>
                     <MudItem xs="6">
-                        <MudSelect Label="@localizer["gamepadcircle"]" @bind-Value="CustomizeCardContext.GamepadConfig.BKey" T="uint" Variant="Variant.Outlined">
+                        <MudSelect Label="@localizer["gamepadcircle"]" @bind-Value="CustomizeCardContext.GamepadConfig.BKey" T="uint" Variant="Variant.Outlined"
+                                   Disabled="@CustomBindingsDisabled">
                             @foreach (var button in GamepadDataService.GetSortedGamepadOptionList())
                             {
                                 <MudSelectItem Value="button.Id">@NameService.GetLocalizedName(button)</MudSelectItem>
@@ -73,7 +77,8 @@
                         </MudSelect>
                     </MudItem>
                     <MudItem xs="6">
-                        <MudSelect Label="@localizer["gamepadl1"]" @bind-Value="CustomizeCardContext.GamepadConfig.LbKey" T="uint" Variant="Variant.Outlined">
+                        <MudSelect Label="@localizer["gamepadl1"]" @bind-Value="CustomizeCardContext.GamepadConfig.LbKey" T="uint" Variant="Variant.Outlined"
+                                   Disabled="@CustomBindingsDisabled">
                             @foreach (var button in GamepadDataService.GetSortedGamepadOptionList())
                             {
                                 <MudSelectItem Value="button.Id">@NameService.GetLocalizedName(button)</MudSelectItem>
@@ -81,7 +86,8 @@
                         </MudSelect>
                     </MudItem>
                     <MudItem xs="6">
-                        <MudSelect Label="@localizer["gamepadr1"]" @bind-Value="CustomizeCardContext.GamepadConfig.RbKey" T="uint" Variant="Variant.Outlined">
+                        <MudSelect Label="@localizer["gamepadr1"]" @bind-Value="CustomizeCardContext.GamepadConfig.RbKey" T="uint" Variant="Variant.Outlined"
+                                   Disabled="@CustomBindingsDisabled">
                             @foreach (var button in GamepadDataService.GetSortedGamepadOptionList())
                             {
                                 <MudSelectItem Value="button.Id">@NameService.GetLocalizedName(button)</MudSelectItem>
@@ -89,7 +95,8 @@
                         </MudSelect>
                     </MudItem>
                     <MudItem xs="6">
-                        <MudSelect Label="@localizer["gamepadl2"]" @bind-Value="CustomizeCardContext.GamepadConfig.LtKey" T="uint" Variant="Variant.Outlined">
+                        <MudSelect Label="@localizer["gamepadl2"]" @bind-Value="CustomizeCardContext.GamepadConfig.LtKey" T="uint" Variant="Variant.Outlined"
+                                   Disabled="@CustomBindingsDisabled">
                             @foreach (var button in GamepadDataService.GetSortedGamepadOptionList())
                             {
                                 <MudSelectItem Value="button.Id">@NameService.GetLocalizedName(button)</MudSelectItem>
@@ -97,7 +104,8 @@
                         </MudSelect>
                     </MudItem>
                     <MudItem xs="6">
-                        <MudSelect Label="@localizer["gamepadr2"]" @bind-Value="CustomizeCardContext.GamepadConfig.RtKey" T="uint" Variant="Variant.Outlined">
+                        <MudSelect Label="@localizer["gamepadr2"]" @bind-Value="CustomizeCardContext.GamepadConfig.RtKey" T="uint" Variant="Variant.Outlined"
+                                   Disabled="@CustomBindingsDisabled">
                             @foreach (var button in GamepadDataService.GetSortedGamepadOptionList())
                             {
                                 <MudSelectItem Value="button.Id">@NameService.GetLocalizedName(button)</MudSelectItem>
@@ -105,7 +113,8 @@
                         </MudSelect>
                     </MudItem>
                     <MudItem xs="6">
-                        <MudSelect Label="@localizer["gamepadl3"]" @bind-Value="CustomizeCardContext.GamepadConfig.LsbKey" T="uint" Variant="Variant.Outlined">
+                        <MudSelect Label="@localizer["gamepadl3"]" @bind-Value="CustomizeCardContext.GamepadConfig.LsbKey" T="uint" Variant="Variant.Outlined"
+                                   Disabled="@CustomBindingsDisabled">
                             @foreach (var button in GamepadDataService.GetSortedGamepadOptionList())
                             {
                                 <MudSelectItem Value="button.Id">@NameService.GetLocalizedName(button)</MudSelectItem>
@@ -113,7 +122,8 @@
                         </MudSelect>
                     </MudItem>
                     <MudItem xs="6">
-                        <MudSelect Label="@localizer["gamepadr3"]" @bind-Value="CustomizeCardContext.GamepadConfig.RsbKey" T="uint" Variant="Variant.Outlined">
+                        <MudSelect Label="@localizer["gamepadr3"]" @bind-Value="CustomizeCardContext.GamepadConfig.RsbKey" T="uint" Variant="Variant.Outlined"
+                                   Disabled="@CustomBindingsDisabled">
                             @foreach (var button in GamepadDataService.GetSortedGamepadOptionList())
                             {
                                 <MudSelectItem Value="button.Id">@NameService.GetLocalizedName(button)</MudSelectItem>
@@ -121,7 +131,14 @@
                         </MudSelect>
                     </MudItem>
                 </MudGrid>
+                <MudText Typo="Typo.body2" Class="mt-5 mud-text-secondary">@localizer["gamepad_mapping_hint"]</MudText>
             </MudCardContent>
         </MudCard>
     </MudItem>
 </MudGrid>
+
+@code {
+    private const uint CustomGamepadStyle = 3;
+
+    private bool CustomBindingsDisabled => CustomizeCardContext.GamepadConfig.GamePadStyle != CustomGamepadStyle;
+}

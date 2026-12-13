@@ -92,7 +92,7 @@ public class SaveVscResultCommandHandler : IRequestHandler<SaveVscResultCommand,
         
         saveBattleDataCommands.ForEach(command => command.Save(cardProfile, battleResultContext));
 
-        new SaveBadgeCommand(_context, _config, _logger).Save(cardProfile, playResultGroup.ObtainedBadgePoint);
+        new SaveBadgeCommand(_context, _logger).Save(cardProfile, playResultGroup.ObtainedBadgePoint);
 
         new SaveQuickStartSettingCommand(_context).Save(cardProfile, playResultGroup.QuickStartInfo);
         

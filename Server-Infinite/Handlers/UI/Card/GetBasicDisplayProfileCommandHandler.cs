@@ -50,7 +50,7 @@ public class GetBasicDisplayProfileCommandHandler : IRequestHandler<GetBasicDisp
             .First(x => x.CardProfile == cardProfile);
 
         var generalSetting = _context.GeneralSettingDbSet
-            .First(x => x.CardProfile == cardProfile);
+            .FirstOrDefault(x => x.CardProfile == cardProfile);
 
         var stageRandoms = Array.ConvertAll(ArrayUtil.FromString(customizeProfile.StageRandoms), Convert.ToUInt32).ToList();
         
@@ -74,9 +74,9 @@ public class GetBasicDisplayProfileCommandHandler : IRequestHandler<GetBasicDisp
             SubTitle2 = userTitleSetting.UserSubTitle2.ToTitle(),
             TriadTitle = userTitleSetting.UserTriadTitle.ToTitle(),
             ClassMatchTitle = userTitleSetting.UserClassMatchTitle.ToTitle(),
-            IsFixedRadar = generalSetting.FixPositionRadar,
-            EnableQuickStart = generalSetting.EnableQuickStart,
-            MarkerColorId = generalSetting.MarkerColorId,
+            IsFixedRadar = generalSetting?.FixPositionRadar ?? false,
+            EnableQuickStart = generalSetting?.EnableQuickStart ?? false,
+            MarkerColorId = generalSetting?.MarkerColorId ?? 0,
             Gp = cardProfile.Gp,
             BgmSafeMode = customizeProfile.BgmSafeMode,
         };

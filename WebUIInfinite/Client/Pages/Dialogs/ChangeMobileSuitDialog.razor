@@ -23,7 +23,7 @@
 <MudDialog>
     <DialogContent>
         <MudTable Elevation="5" Items="@_mobileSuits" Filter="@Filter" @ref="_mudTable" @bind-SelectedItem="@_selectedMobileSuit"
-                  RowClassFunc="@SelectedRowClassFunc" T="MobileSuit" Hover="true" FixedHeader="true">
+                  RowClassFunc="@SelectedRowClassFunc" T="MobileSuit" Hover="true" FixedHeader="true" RowsPerPage="@_pageSizeOptions[0]">
             <ColGroup>
                 <col style="width: 50px;" />
                 <col />
@@ -59,7 +59,7 @@
                         @localizer["msdialog_series"]
                     </MudTableSortLabel>
                 </MudTh>
-                <MudTh>
+                <MudTh Style="text-align: center;">
                     <MudTableSortLabel SortBy="@(new Func<MobileSuit, object>(x => x.Cost))">
                         Cost
                     </MudTableSortLabel>
@@ -125,41 +125,33 @@
                 </MudTd>
                 <MudTd DataLabel="@localizer["msdialog_pilot_seiyuu"]" Class="cursor-pointer">@NameService.GetMobileSuitSeiyuuName(context.Id)</MudTd>
                 <MudTd DataLabel="@localizer["msdialog_series"]" Class="cursor-pointer">@NameService.GetMobileSuitSeriesName(context.Id)</MudTd>
-                @{
-                    var cost = "N/A";
-                    var costStyle = "";
-                    if (context.Id > 0)
+                <MudTd DataLabel="Cost" Class="cursor-pointer" Style="text-align: center;">
+                    @if (context.Id == 0)
                     {
-                        cost = context.Cost.ToString();
-
-                        if (context.Cost == 1500)
+                        <span>N/A</span>
+                    }
+                    else if (context.Cost == 0)
+                    {
+                        <em>ALL</em>
+                    }
+                    else if (CostColor(context.Cost) is string color)
+                    {
+                        var cost = context.Cost;
+                        if (_unavailableCostImages.Contains(cost))
                         {
-                            costStyle = "font-style: italic; font-weight: bold; color: rgb(153, 255, 0);";
+                            <span style="font-style: italic; font-weight: bold; color: @color;">@cost</span>
                         }
-                        
-                        if (context.Cost == 2000)
+                        else
                         {
-                            costStyle = "font-style: italic; font-weight: bold; color: rgb(255, 241, 29);";
-                        }
-                        
-                        if (context.Cost == 2500)
-                        {
-                            costStyle = "font-style: italic; font-weight: bold; color: rgb(255, 137, 0);";
-                        }
-                        
-                        if (context.Cost == 3000)
-                        {
-                            costStyle = "font-style: italic; font-weight: bold; color: rgb(247, 0, 58);";
-                        }
-
-                        if (context.Id > 0 && context.Cost == 0)
-                        {
-                            cost = "ALL";
-                            costStyle = "font-style: italic;";
+                            <img @key="cost" src="@($"images/cost/{cost}.webp")" alt="@cost" width="85"
+                                 style="vertical-align: middle;" @onerror="() => _unavailableCostImages.Add(cost)" />
                         }
                     }
-                }
-                <MudTd DataLabel="Cost" Class="cursor-pointer" Style="@costStyle">@cost</MudTd>
+                    else
+                    {
+                        @context.Cost
+                    }
+                </MudTd>
                  @{
                     if (context.Id == 0 || context.MasteryPoint < 0)
                     {
@@ -242,6 +234,17 @@
 
     private readonly int[] _pageSizeOptions = { 5, 10, 25, 50, 100 };
 
+    private readonly HashSet<uint> _unavailableCostImages = new();
+
+    private static string? CostColor(uint cost) => cost switch
+    {
+        1500 => "#99ff00",
+        2000 => "#fff11d",
+        2500 => "#ff8900",
+        3000 => "#f7003a",
+        _ => null
+    };
+
     private MudTable<MobileSuit> _mudTable = null!;
     
     // ReSharper disable once NotAccessedField.Local
@@ -252,8 +255,8 @@
         await base.OnInitializedAsync();
         _mobileSuits = AggregatedMobileSuits.Where(ms => ms.Id is >= 1 and <= 1000).ToList();
         _selectedMobileSuit = _mobileSuits.FirstOrDefault(ms => ms.Id == Data);
-        var firstPageOption = _pageSizeOptions.ToList().FirstOrDefault();
-        _selectedPage = CalculateCurrentPage(_mobileSuits, _selectedMobileSuit, firstPageOption);
+        if (_selectedMobileSuit is not null)
+            _selectedPage = CalculateCurrentPage(_mobileSuits, _selectedMobileSuit, _pageSizeOptions[0]);
     }
 
     protected override void OnAfterRender(bool firstRender)

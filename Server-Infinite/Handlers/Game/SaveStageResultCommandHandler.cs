@@ -17,7 +17,6 @@ public record SaveStageResultCommand(Request Request) : IRequest<Response>;
 /// - On final_stage_clear_flag updates total best time / score.
 /// - save_data_info present  -> upsert "continue" save data (current_gauge = after_gauge).
 ///   save_data_info absent   -> route finished or abandoned, delete save data.
-/// Badge up/down is reported separately in SaveUserPlayResearchData / SaveVsmOnResult.
 /// </summary>
 public class SaveStageResultCommandHandler : IRequestHandler<SaveStageResultCommand, Response>
 {

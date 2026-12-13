@@ -76,6 +76,7 @@ builder.Services.AddSingleton<MobileSuitStickersSettingFiller, MobileSuitSticker
 builder.Services.AddSingleton<CpuTriadPartnerFiller, CpuTriadPartnerFiller>();
 builder.Services.AddSingleton<TeamResponseFiller, TeamResponseFiller>();
 builder.Services.AddSingleton<GamepadConfigFiller, GamepadConfigFiller>();
+builder.Services.AddSingleton<ReplaySettingsFiller>();
 builder.Services.AddSingleton<TrainingProfileFiller, TrainingProfileFiller>();
 
 builder.Services.AddSingleton<BasicProfileSaver, BasicProfileSaver>();
@@ -90,10 +91,12 @@ builder.Services.AddSingleton<MobileSuitStickerSettingsSaver, MobileSuitStickerS
 builder.Services.AddSingleton<CpuTriadPartnerSaver, CpuTriadPartnerSaver>();
 builder.Services.AddSingleton<TeamSaver, TeamSaver>();
 builder.Services.AddSingleton<GamepadConfigSaver, GamepadConfigSaver>();
+builder.Services.AddSingleton<ReplaySettingsSaver>();
 builder.Services.AddSingleton<TrainingProfileSaver, TrainingProfileSaver>();
 
 builder.Services.AddSingleton<TriadCourseOverallResultFiller, TriadCourseOverallResultFiller>();
 builder.Services.AddSingleton<BattleHistoriesFiller, BattleHistoriesFiller>();
+builder.Services.AddSingleton<PlayerStatisticsFiller>();
 
 builder.Services.AddSingleton<ISelectorService, SelectorService>();
 

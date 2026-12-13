@@ -9,21 +9,27 @@
 @using WebUIInfinite.Shared.Dto.Common
 @using WebUIOVer.Shared.Dto.Common
 
-<MudDialog>
+<MudDialog Style="min-height: min(760px, calc(100dvh - var(--mud-appbar-height)));">
     <DialogContent>
-        <MudStack>
+        <MudStack Spacing="3" Justify="Justify.SpaceBetween" Style="min-height: 100%;">
             <MudGrid Class="align-center">
                 <MudItem xs="10" sm="11">
                     <MudField Label="@localizer["favmsdialog_mstitle"]" Variant="Variant.Outlined">
                         @{
                             var mobileSuitImagePath = $"images/mobile_suits/{Data.MsId}.webp";
                         }
-                        <div class="d-flex flex-grow-1 gap-4">
+                        <div class="d-flex flex-grow-1 gap-4" style="min-height: 76px;">
                             <div class="d-flex flex-none my-auto">
-                                <MudImage ObjectPosition="ObjectPosition.Center" Src="@mobileSuitImagePath" Fluid="true" ObjectFit="ObjectFit.Cover" Width="120"/>
+                                <MudImage Src="@mobileSuitImagePath" ObjectFit="ObjectFit.Contain" Style="width: min(160px, 26vw);"/>
                             </div>
                             <div class="d-flex my-auto">
-                                <MudText>@NameService.GetMobileSuitName(Data.MsId) / @NameService.GetMobileSuitPilotName(Data.MsId)</MudText>
+                                <MudText>
+                                    @NameService.GetMobileSuitName(Data.MsId)
+                                    @if (Data.MsId is > 0 and < 50000)
+                                    {
+                                        <span> / @NameService.GetMobileSuitPilotName(Data.MsId)</span>
+                                    }
+                                </MudText>
                             </div>
                         </div>
                     </MudField>
@@ -41,19 +47,14 @@
                                 <MudGrid>
                                     @foreach (var burstType in BurstTypeUi.ChipSelectionOrder)
                                     {
-                                        <MudItem xs="6" sm="3">
-                                            <MudChip Text="purple" Variant="Variant.Text" Color="Color.Primary" Value="burstType" Style="width: 100%; height: 130px;">
-                                                <MudGrid>
-                                                    <MudItem xs="12">
-                                                        @{
-                                                            var naviImagePath = $"images/bursts/{(int)burstType}.webp";
-                                                        }
-                                                        <MudImage ObjectPosition="ObjectPosition.Center" Src="@naviImagePath" Fluid="true" ObjectFit="ObjectFit.Cover"/>
-                                                    </MudItem>
-                                                    <MudItem xs="12" Style="padding-top: 0;">
-                                                        <MudText Typo="Typo.caption" Style="white-space: pre-line;">@burstType</MudText>
-                                                    </MudItem>
-                                                </MudGrid>
+                                        <MudItem xs="12" sm="4">
+                                            <MudChip Text="purple" Variant="Variant.Text" Color="Color.Primary" Value="burstType"
+                                                     Style="width: 100%; height: auto; min-height: 184px; margin-inline: 0; padding-block: 8px;">
+                                                <MudStack AlignItems="AlignItems.Center" Spacing="1" Style="min-width: 0;">
+                                                    <MudImage Src="@($"images/bursts/{(int)burstType}.webp")" Fluid="true"
+                                                              ObjectFit="ObjectFit.Contain" Style="max-height: 148px;"/>
+                                                    <MudText Typo="Typo.caption">@burstType</MudText>
+                                                </MudStack>
                                             </MudChip>
                                         </MudItem>
                                     }
@@ -96,7 +97,7 @@
             <MudGrid Class="align-center">
                 <MudItem xs="10" sm="11">
                     <MudExpansionPanels>
-                        <MudExpansionPanel Text="@localizer["favmsdialog_bgmlistorder"]">
+                        <MudExpansionPanel Text="@localizer["favmsdialog_bgmlistorder"]" Class="py-1">
                             <MudSimpleTable Style="overflow-x: auto;">
                                 <tbody>
                                     @if (Data.BgmList != null && Data.BgmList.Count() > 0)

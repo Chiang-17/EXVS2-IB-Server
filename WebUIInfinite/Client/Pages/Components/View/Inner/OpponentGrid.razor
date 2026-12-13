@@ -7,17 +7,18 @@
 
 @{
     var mobileSuitId = BattleHistoryPlayer.MobileSuitId;
-    var skinId = BattleHistoryPlayer.SkinId;
-    var pilotImagePath = $"images/pilots/opposite/{mobileSuitId}_{BattleHistoryPlayer.CostumeId}.webp";
-    var mobileSuitPath = $"images/mobile_suits/history/opponent/{mobileSuitId}_{skinId}.webp";
+    // These two opponent portraits include a hand emblem missing from the regular artwork.
+    var hasOpponentArt = mobileSuitId == 75 && BattleHistoryPlayer.CostumeId is 0 or 1;
+    var pilotImagePath = $"images/pilots/{mobileSuitId}_{BattleHistoryPlayer.CostumeId}{(hasOpponentArt ? "_opponent" : "")}.webp";
     
     var playerLevelClass = GetPlayerLevelClass(BattleHistoryPlayer);
 }
 <MudItem xs="6">
-    <MudImage ObjectPosition="ObjectPosition.Center" Src="@mobileSuitPath" Fluid="true" ObjectFit="ObjectFit.Cover"/>
+    <BattleSuitImage MobileSuitId="@mobileSuitId" SkinId="@BattleHistoryPlayer.SkinId" />
 </MudItem>
 <MudItem xs="6" Style="margin-top: auto;">
-    <MudImage ObjectPosition="ObjectPosition.Center" Src="@pilotImagePath" Fluid="true" ObjectFit="ObjectFit.Cover"/>
+    <MudImage ObjectPosition="ObjectPosition.Center" Src="@pilotImagePath" Fluid="true" ObjectFit="ObjectFit.Cover"
+              Style="@(hasOpponentArt ? null : "transform: scaleX(-1);")" />
 </MudItem>
 @{
     var mobileSuit = @MobileSuitDataService.GetMobileSuitById(mobileSuitId);
@@ -69,15 +70,11 @@
     }
 </MudItem>
 <MudItem sm="3" Class="my-auto">
-    @{
-        var levelImage = $"images/player_level/{BattleHistoryPlayer.PrestigeId}/{BattleHistoryPlayer.LevelId}.webp";
-
-        if (!BattleHistoryPlayer.HasCard)
-        {
-            levelImage = "images/player_level/NO_CARD.webp";
-        }
+    @if (BattleHistoryPlayer.HasCard && BattleHistoryPlayer.LevelId is >= 1 and <= 1000)
+    {
+        var levelImage = $"images/player_level/level/{BattleHistoryPlayer.LevelId}.webp";
+        <MudImage ObjectPosition="ObjectPosition.Center" Src="@levelImage" Width="90" Fluid="true" ObjectFit="ObjectFit.Cover"/>
     }
-    <MudImage ObjectPosition="ObjectPosition.Center" Src="@levelImage" Width="90" Fluid="true" ObjectFit="ObjectFit.Cover"/>
 </MudItem>
 <MudItem sm="3" Class="my-auto">
     @{

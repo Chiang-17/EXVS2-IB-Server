@@ -33,6 +33,7 @@ public class GetRecentBattleHistoriesCommandHandler : IRequestHandler<GetRecentB
         var battleHistories = _context.BattleHistoryDbSet
             .Where(x => x.CardId == cardProfile.Id)
             .OrderByDescending(x => (long) x.PlayedAt)
+            .ThenByDescending(x => x.Id)
             .Take(100)
             .ToList();
 
@@ -48,6 +49,7 @@ public class GetRecentBattleHistoriesCommandHandler : IRequestHandler<GetRecentB
                 var battleHistorySummary = new BattleHistorySummary()
                 {
                     BattleHistoryId = battleHistory.Id,
+                    BattleMode = battleHistory.BattleMode,
                     PlayedAt = battleHistory.PlayedAt,
                     IsWin = battleHistory.IsWin,
                     ElapsedSeconds = battleHistory.ElapsedSeconds,

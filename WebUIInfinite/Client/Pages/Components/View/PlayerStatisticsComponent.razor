@@ -1,0 +1,186 @@
+@using WebUIInfinite.Client.Command.ViewCard.Filler
+@using WebUIInfinite.Client.Context.ViewCard
+@using WebUIInfinite.Client.Pages.Components.View.Inner
+@using WebUIInfinite.Client.Services.MS
+@using WebUIInfinite.Shared.Dto.Common
+@using WebUIInfinite.Shared.Dto.History
+@using WebUIInfinite.Shared.Dto.Enum
+@inject PlayerStatisticsFiller Filler
+@inject IMobileSuitDataService MobileSuits
+@inject ILogger<PlayerStatisticsComponent> Logger
+
+<style>
+    .player-results .summary-panel {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+    .player-results .summary-panel .mud-simple-table {
+        flex: 1;
+    }
+    .player-results .summary-panel table {
+        height: 100%;
+    }
+    .player-results .mud-simple-table table tr > :is(th, td) {
+        white-space: nowrap;
+        padding-block: 10px;
+        padding-inline: clamp(6px, 1.2vw, 16px);
+    }
+    .player-results .suit-statistics .mud-table-row > .mud-table-cell {
+        padding-block: 20px;
+    }
+    .player-results .mud-simple-table td:not(:first-child),
+    .player-results .mud-simple-table th:not(:first-child) {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+    @@media (max-width: 599px) {
+        .player-results .mud-simple-table table tr > :is(th, td) {
+            font-size: .8125rem;
+            padding-inline: 5px;
+        }
+        .player-results .suit-statistics .mud-table-row > .mud-table-cell {
+            padding-block: 10px;
+        }
+        .player-results .suit-details {
+            display: block;
+            width: 100%;
+        }
+    }
+</style>
+
+@if (_failed)
+{
+    <MudAlert Severity="Severity.Error">
+        @localizer["stats_load_error"]
+        <MudButton OnClick="Load" Color="Color.Primary">@localizer["stats_retry"]</MudButton>
+    </MudAlert>
+}
+else if (Context.Statistics is not { } stats)
+{
+    <MudProgressLinear Indeterminate Color="Color.Primary" />
+}
+else
+{
+    <MudGrid Class="player-results">
+        @foreach (var (label, value) in Summary(stats.Lifetime))
+        {
+            <MudItem xs="6" sm="3">
+                <MudPaper Elevation="2" Class="pa-4">
+                    <MudText Typo="Typo.body2" Class="mud-text-secondary">@localizer[label]</MudText>
+                    <MudText Typo="Typo.h5" Color="Color.Primary">@value</MudText>
+                </MudPaper>
+            </MudItem>
+        }
+        <MudItem xs="12" md="6">
+            <MudCard Elevation="3" Class="summary-panel">
+                <MudCardHeader>
+                    <CardHeaderContent><MudText Typo="Typo.h6">@localizer["stats_modes"]</MudText></CardHeaderContent>
+                    <CardHeaderActions>
+                        <MudStack Row Spacing="1">
+                            <MudButton Size="Size.Small" Color="Color.Primary" Variant="@(_today ? Variant.Text : Variant.Filled)" OnClick="@(() => _today = false)">@localizer["stats_total"]</MudButton>
+                            <MudButton Size="Size.Small" Color="Color.Primary" Variant="@(_today ? Variant.Filled : Variant.Text)" OnClick="@(() => _today = true)">@localizer["stats_today"]</MudButton>
+                        </MudStack>
+                    </CardHeaderActions>
+                </MudCardHeader>
+                <MudSimpleTable Elevation="0" Hover Dense>
+                    <thead>
+                        <tr>
+                            <th>@localizer["stats_mode"]</th>
+                            <th>@localizer["stats_battles"]</th>
+                            <th>@localizer["server_mobile_suit_usages_table_win"]</th>
+                            <th>@localizer["stats_losses"]</th>
+                            <th>@localizer["server_mobile_suit_usages_table_win_rate"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var (label, results) in Modes(stats))
+                        {
+                            <tr>
+                                <td>@label</td><td>@results.Battles</td><td>@results.Wins</td><td>@results.Losses</td>
+                                <td>@Rate(results)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </MudCard>
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudPaper Elevation="3" Class="summary-panel">
+                <PerformanceTable Data="stats.Overall" Battles="stats.Lifetime.Battles" RankedWinStreaks="stats.RankedWinStreaks" />
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudPaper Elevation="3" Class="summary-panel"><UsageTable Results="stats.ByBurst" /></MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudPaper Elevation="3" Class="summary-panel"><UsageTable Results="_costs" ByCost /></MudPaper>
+        </MudItem>
+        <MudItem xs="12">
+            <SuitStatisticsTable Statistics="stats" />
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    [Parameter, EditorRequired] public ViewCardContext Context { get; set; } = null!;
+
+    private bool _failed;
+    private bool _today;
+    private Dictionary<uint, MatchTotals> _costs = new();
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load()
+    {
+        _failed = false;
+        try
+        {
+            if (Context.Statistics is null)
+                await Filler.Fill(Context);
+
+            _costs = Context.Statistics!.Suits
+                .Where(s => !MobileSuit.IsRandomSelection(s.MobileSuitId))
+                .GroupBy(s => MobileSuits.GetMobileSuitById(s.MobileSuitId)?.Cost ?? 0)
+                .ToDictionary(g => g.Key, g => g.Aggregate(new MatchTotals(), (sum, suit) => sum + suit.Results));
+        }
+        catch (Exception ex)
+        {
+            _failed = true;
+            Logger.LogWarning("Could not load player statistics ({Error})", ex.GetType().Name);
+        }
+    }
+
+    private static string Rate(MatchTotals results) => results.Battles == 0 ? "—" : results.WinRate.ToString("P2");
+
+    private static IEnumerable<(string, string)> Summary(MatchTotals total)
+    {
+        yield return ("server_mobile_suit_usages_table_total_battles", total.Battles.ToString("N0"));
+        yield return ("server_mobile_suit_usages_table_win", total.Wins.ToString("N0"));
+        yield return ("stats_losses", total.Losses.ToString("N0"));
+        yield return ("server_mobile_suit_usages_table_win_rate", Rate(total));
+    }
+
+    private string ModeLabel(string mode) => mode switch
+    {
+        "OfflineSolo" => localizer["stats_solo"],
+        "OfflineTeam" => localizer["stats_team"],
+        "ClassMatchSolo" => localizer["stats_rank_solo"],
+        "ClassMatchTeam" => localizer["stats_rank_team"],
+        _ => mode
+    };
+
+    private IEnumerable<(string, MatchTotals)> Modes(PlayerStatistics stats)
+    {
+        MatchTotals Select(ModeResults row) => _today ? row.Today : row.Lifetime;
+        foreach (var group in stats.Modes.GroupBy(m => m.Mode == BattleModeConstant.OfflineSolo || m.Mode == BattleModeConstant.OfflineTeam))
+        {
+            foreach (var mode in group)
+                yield return (ModeLabel(mode.Mode), Select(mode));
+
+            yield return (localizer[group.Key ? "stats_local_total" : "stats_rank_total"],
+                group.Aggregate(new MatchTotals(), (sum, m) => sum + Select(m)));
+        }
+        yield return (localizer["stats_sum"], _today ? stats.Today : stats.Lifetime);
+    }
+}

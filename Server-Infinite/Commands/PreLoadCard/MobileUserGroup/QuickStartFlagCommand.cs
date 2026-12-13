@@ -16,8 +16,8 @@ public class QuickStartFlagCommand : IPreLoadMobileUserGroupCommand
     public void Fill(CardProfile cardProfile, Response.PreLoadCard.MobileUserGroup mobileUserGroup)
     {
         var setting = _context.GeneralSettingDbSet
-            .First(x => x.CardProfile == cardProfile);
+            .FirstOrDefault(x => x.CardProfile == cardProfile);
 
-        mobileUserGroup.customize_group.QuickStartFlag = setting.EnableQuickStart;
+        mobileUserGroup.customize_group.QuickStartFlag = setting?.EnableQuickStart ?? false;
     }
 }

@@ -1,0 +1,122 @@
+@using WebUIInfinite.Client.Context.ViewCard
+@using WebUIInfinite.Shared.Dto.Request
+@using WebUIInfinite.Shared.Dto.Response
+@inject HttpClient Http
+@inject ISnackbar Snackbar
+@inject ILogger<GameScreenshotsComponent> Logger
+
+<style>
+    .screenshot-preview {
+        display: block;
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .screenshot-preview img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        object-fit: contain;
+        background: #141414;
+    }
+
+    .screenshot-preview:hover,
+    .screenshot-preview:focus-visible {
+        color: var(--mud-palette-primary);
+        background-color: var(--mud-palette-primary-hover);
+    }
+</style>
+
+<MudStack Spacing="3">
+    <MudStack Row AlignItems="AlignItems.Center" Justify="Justify.FlexEnd" Wrap="Wrap.Wrap">
+        @if (_gallery is { CanOpenFolder: false })
+        {
+            <MudText Typo="Typo.body2" Color="Color.Secondary">@localizer["screenshots_local_only"]</MudText>
+        }
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.FolderOpen"
+                   Disabled="@(_opening || _gallery?.CanOpenFolder != true)" OnClick="OpenFolder">
+            @localizer["screenshots_open"]
+        </MudButton>
+    </MudStack>
+    @if (_failed)
+    {
+        <MudAlert Severity="Severity.Error">
+            @localizer["stats_load_error"]
+            <MudButton Color="Color.Primary" OnClick="Load">@localizer["stats_retry"]</MudButton>
+        </MudAlert>
+    }
+    else if (_gallery is null)
+    {
+        <MudProgressLinear Indeterminate Color="Color.Primary" />
+    }
+    else if (_gallery.Images.Count == 0)
+    {
+        <MudPaper Outlined Class="pa-8">
+            <MudText Align="Align.Center">@localizer["screenshots_empty"]</MudText>
+        </MudPaper>
+    }
+    else
+    {
+        <MudGrid>
+            @foreach (var image in _gallery.Images)
+            {
+                var savedAt = image.SavedAt.ToLocalTime().ToString("G");
+                <MudItem xs="12" sm="6" md="4" @key="image.Url">
+                    <MudCard Elevation="3">
+                        <a class="screenshot-preview" href="@image.Url" target="_blank" rel="noopener noreferrer">
+                            <img src="@image.Url" alt="@($"{localizer["screenshots_tab"]} {savedAt}")" loading="lazy" decoding="async" />
+                            <MudText Class="pa-3" Align="Align.Center" Typo="Typo.body2">@savedAt</MudText>
+                        </a>
+                    </MudCard>
+                </MudItem>
+            }
+        </MudGrid>
+    }
+</MudStack>
+
+@code {
+    [Parameter, EditorRequired] public ViewCardContext Context { get; set; } = null!;
+    private GameScreenshots? _gallery;
+    private bool _failed;
+    private bool _opening;
+
+    private CardAuthorizationRequest Card => new() { AccessCode = Context.AccessCode, ChipId = Context.ChipId };
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load()
+    {
+        _failed = false;
+        try
+        {
+            using var response = await Http.PostAsJsonAsync("ui/screenshots/list", Card);
+            response.EnsureSuccessStatusCode();
+            _gallery = await response.Content.ReadFromJsonAsync<GameScreenshots>();
+            _failed = _gallery is null;
+        }
+        catch (Exception ex)
+        {
+            _failed = true;
+            Logger.LogWarning("Could not load screenshots ({Error})", ex.GetType().Name);
+        }
+    }
+
+    private async Task OpenFolder()
+    {
+        if (_opening || _gallery?.CanOpenFolder != true) return;
+        _opening = true;
+        try
+        {
+            using var response = await Http.PostAsJsonAsync("ui/screenshots/open-folder", Card);
+            response.EnsureSuccessStatusCode();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            Snackbar.Add(localizer["screenshots_open_error"], Severity.Error);
+        }
+        finally
+        {
+            _opening = false;
+        }
+    }
+}
