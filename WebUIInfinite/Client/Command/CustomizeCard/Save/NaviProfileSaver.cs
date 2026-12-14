@@ -4,6 +4,7 @@ using MudBlazor;
 using Throw;
 using WebUIInfinite.Client.Context.CustomizeCard;
 using WebUIInfinite.Client.Services;
+using WebUIInfinite.Shared.Dto.Common;
 using WebUIInfinite.Shared.Dto.Request;
 using WebUIInfinite.Shared.Dto.Response;
 using WebUIInfinite.Shared.Resources;
@@ -29,19 +30,40 @@ public class NaviProfileSaver : ICustomizeCardContentSaver
         progressContext.HideNaviProgress = "visible";
         stateHasChanged.Invoke();
 
+        var profile = customizeCardContext.NaviProfile;
+        var enabled = customizeCardContext.CurrentBattleNavEnabled;
         var dto = new UpsertNaviProfileRequest()
         {
             AccessCode = customizeCardContext.AccessCode,
             ChipId = customizeCardContext.ChipId,
-            DefaultBattleNaviId = customizeCardContext.NaviProfile.DefaultBattleNaviId,
-            DefaultUiNaviId = customizeCardContext.NaviProfile.DefaultUiNaviId,
-            BattleNavAdviseFlag = customizeCardContext.NaviProfile.BattleNavAdviseFlag,
-            BattleNavNotifyFlag = customizeCardContext.NaviProfile.BattleNavNotifyFlag
+            DefaultBattleNaviId = profile.DefaultBattleNaviId,
+            DefaultUiNaviId = profile.DefaultUiNaviId,
+            BattleNavAdviseFlag = enabled && profile.BattleNavAdviseFlag,
+            BattleNavNotifyFlag = enabled && profile.BattleNavNotifyFlag
         };
 
         var response = await _httpClient.PostAsJsonAsync("/ui/navi/upsertNaviProfile", dto);
         var result = await response.Content.ReadFromJsonAsync<BasicResponse>();
         result.ThrowIfNull();
+
+        if (result.Success && profile == customizeCardContext.NaviProfile)
+        {
+            if (dto.DefaultUiNaviId != 0)
+            {
+                var navi = profile.UserNavis.FirstOrDefault(n => n.Id == dto.DefaultUiNaviId);
+                if (navi == null)
+                {
+                    navi = new Navi { Id = dto.DefaultUiNaviId };
+                    profile.UserNavis.Add(navi);
+                }
+                navi.BattleNavSettingFlag = enabled;
+            }
+            if (!enabled)
+            {
+                profile.BattleNavNotifyFlag = false;
+                profile.BattleNavAdviseFlag = false;
+            }
+        }
 
         _responseSnackService.ShowBasicResponseSnack(snackbar, result, _localizer["save_hint_navinfo"]);
 

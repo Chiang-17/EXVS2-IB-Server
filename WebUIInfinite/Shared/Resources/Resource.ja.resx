@@ -306,6 +306,9 @@
   <data name="navisetting_battlenavigator" xml:space="preserve">
     <value>バトルナビ</value>
   </data>
+  <data name="navigator_battle_enabled" xml:space="preserve">
+    <value>バトルナビを有効にする</value>
+  </data>
   <data name="navigator_battle_advise" xml:space="preserve">
     <value>ゲームアドバイス</value>
   </data>

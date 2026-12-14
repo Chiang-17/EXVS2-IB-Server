@@ -19,6 +19,12 @@ public class CustomizeCardContext
     public uint? PendingBadgeId { get; set; }
     public uint? PendingPlayerLevelId { get; set; }
     public NaviProfile NaviProfile { get; set; } = new();
+    public bool CurrentBattleNavEnabled
+    {
+        get => NaviProfile.DefaultUiNaviId != 0 && NaviProfile.DefaultBattleNaviId == NaviProfile.DefaultUiNaviId;
+        set => NaviProfile.DefaultBattleNaviId = value ? NaviProfile.DefaultUiNaviId : 0;
+    }
+
     public ObservableCollection<NaviWithNavigatorGroup> NaviObservableCollection { get; set; } = new();
     public List<MsSkillGroup> MsSkillGroups { get; set; } = new();
     public List<MobileSuit> AggregetedMobileSuits { get; set; } = new();

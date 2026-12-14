@@ -27,7 +27,10 @@
             </MudCardHeader>
             <MudCardContent>
                 @{
-                    var naviId = CustomizeCardContext.NaviProfile.DefaultUiNaviId;
+                    var profile = CustomizeCardContext.NaviProfile;
+                    var naviId = profile.DefaultUiNaviId;
+                    var enabled = CustomizeCardContext.CurrentBattleNavEnabled;
+                    var disabledText = enabled ? null : "color: var(--mud-palette-text-disabled);";
                     var defaultUiNaviPath = $"images/navis/{naviId}.webp";
                 }
                 <MudGrid Justify="Justify.Center" Class="align-center">
@@ -45,13 +48,17 @@
                     </MudItem>
                     <MudItem xs="12" sm="5">
                         <div class="align-center gap-2" style="display: grid; grid-template-columns: auto auto; width: fit-content;">
-                            <MudText>@localizer["navigator_battle_notify"]</MudText>
-                            <MudSwitch T="bool" Color="Color.Primary"
-                                       @bind-Value="CustomizeCardContext.NaviProfile.BattleNavNotifyFlag"
+                            <MudText Style="@(naviId == 0 ? disabledText : null)">@localizer["navigator_battle_enabled"]</MudText>
+                            <MudSwitch T="bool" Color="Color.Primary" Disabled="@(naviId == 0)"
+                                       @bind-Value="CustomizeCardContext.CurrentBattleNavEnabled"
+                                       aria-label="@localizer["navigator_battle_enabled"]"/>
+                            <MudText Style="@disabledText">@localizer["navigator_battle_notify"]</MudText>
+                            <MudSwitch T="bool" Color="Color.Primary" Disabled="@(!enabled)"
+                                       Value="@(enabled && profile.BattleNavNotifyFlag)" ValueChanged="value => profile.BattleNavNotifyFlag = value"
                                        aria-label="@localizer["navigator_battle_notify"]"/>
-                            <MudText>@localizer["navigator_battle_advise"]</MudText>
-                            <MudSwitch T="bool" Color="Color.Primary"
-                                       @bind-Value="CustomizeCardContext.NaviProfile.BattleNavAdviseFlag"
+                            <MudText Style="@disabledText">@localizer["navigator_battle_advise"]</MudText>
+                            <MudSwitch T="bool" Color="Color.Primary" Disabled="@(!enabled)"
+                                       Value="@(enabled && profile.BattleNavAdviseFlag)" ValueChanged="value => profile.BattleNavAdviseFlag = value"
                                        aria-label="@localizer["navigator_battle_advise"]"/>
                         </div>
                     </MudItem>
@@ -159,9 +166,12 @@
         if (!result.Canceled && result.Data != null)
         {
             var naviId = (result.Data as uint[])!.FirstOrDefault();
-            CustomizeCardContext.NaviProfile.DefaultUiNaviId = naviId;
-            CustomizeCardContext.NaviProfile.DefaultBattleNaviId = naviId;
-            StateHasChanged();
+            var profile = CustomizeCardContext.NaviProfile;
+            if (profile.DefaultUiNaviId == naviId) return;
+
+            profile.DefaultUiNaviId = naviId;
+            CustomizeCardContext.CurrentBattleNavEnabled =
+                profile.UserNavis.FirstOrDefault(navi => navi.Id == naviId)?.BattleNavSettingFlag == true;
         }
     }
 

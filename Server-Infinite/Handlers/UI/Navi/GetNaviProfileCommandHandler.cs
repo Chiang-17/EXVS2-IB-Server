@@ -37,6 +37,7 @@ public class GetNaviProfileCommandHandler : IRequestHandler<GetNaviProfileComman
             .Select(navi => new WebUIInfinite.Shared.Dto.Common.Navi
             {
                 Id = navi.GuestNavId,
+                BattleNavSettingFlag = navi.BattleNavSettingFlag,
                 CostumeId = navi.GuestNavCostume,
                 Familiarity = navi.GuestNavFamiliarity
             })
@@ -44,15 +45,11 @@ public class GetNaviProfileCommandHandler : IRequestHandler<GetNaviProfileComman
             .ToList();
 
         var defaultUiNavi = navis.LastOrDefault(navi => navi.GuestNavSettingFlag);
-        var battleUiNavi = navis.LastOrDefault(navi => navi.BattleNavSettingFlag);
-
-        var defaultUiNaviId = defaultUiNavi?.GuestNavId ?? 0;
-        var defaultBattleNaviId = battleUiNavi?.GuestNavId ?? 0;
         
         var naviProfile = new NaviProfile
         {
-            DefaultUiNaviId = defaultUiNaviId,
-            DefaultBattleNaviId = defaultBattleNaviId,
+            DefaultUiNaviId = defaultUiNavi?.GuestNavId ?? 0,
+            DefaultBattleNaviId = defaultUiNavi is { BattleNavSettingFlag: true } ? defaultUiNavi.GuestNavId : 0,
             UserNavis = userNavis,
             BattleNavAdviseFlag = naviSetting.BattleNavAdviseFlag,
             BattleNavNotifyFlag = naviSetting.BattleNavNotifyFlag

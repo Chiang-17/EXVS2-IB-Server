@@ -306,6 +306,9 @@
   <data name="navisetting_battlenavigator" xml:space="preserve">
     <value>In Battle Navigator</value>
   </data>
+  <data name="navigator_battle_enabled" xml:space="preserve">
+    <value>Enable Battle Navigator</value>
+  </data>
   <data name="navigator_battle_advise" xml:space="preserve">
     <value>Advise During Battle</value>
   </data>

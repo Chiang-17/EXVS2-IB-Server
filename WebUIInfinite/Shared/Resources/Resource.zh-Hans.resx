@@ -306,6 +306,9 @@
   <data name="navisetting_battlenavigator" xml:space="preserve">
     <value>战斗领航员</value>
   </data>
+  <data name="navigator_battle_enabled" xml:space="preserve">
+    <value>启用战斗中领航员</value>
+  </data>
   <data name="navigator_battle_advise" xml:space="preserve">
     <value>战斗中给予建议</value>
   </data>

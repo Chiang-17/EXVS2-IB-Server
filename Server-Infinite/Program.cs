@@ -15,7 +15,7 @@ Log.Logger = new LoggerConfiguration()
 Log.Information("+=====================================+");
 Log.Information("+      SERVER-INFINITE FOR IBv13      +");
 Log.Information("+            BY LAZYSHEEP             +");
-Log.Information("+           VERSION: 1.3.0            +");
+Log.Information("+           VERSION: 1.3.1            +");
 Log.Information("+        FORKED FROM EXVS2-POC        +");
 Log.Information("+                                     +");
 Log.Information("+ Disclaimer:                         +");

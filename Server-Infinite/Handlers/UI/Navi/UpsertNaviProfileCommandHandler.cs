@@ -28,6 +28,7 @@ public class UpsertNaviProfileCommandHandler : IRequestHandler<UpsertNaviProfile
 
         var cardProfile = _context.CardProfiles
             .Include(x => x.Navis)
+            .Include(x => x.NaviSetting)
             .FirstOrDefault(x => x.AccessCode == upsertRequest.AccessCode && x.ChipId == upsertRequest.ChipId);
 
         if (cardProfile == null)
@@ -36,67 +37,23 @@ public class UpsertNaviProfileCommandHandler : IRequestHandler<UpsertNaviProfile
         }
 
         var navis = cardProfile.Navis;
-            
-        navis.ToList()
-            .ForEach(navi =>
-            {
-                navi.GuestNavSettingFlag = false;
-                navi.BattleNavSettingFlag = false;
-            });
-
-        var uiNavi = navis.FirstOrDefault(navi => navi.GuestNavId == upsertRequest.DefaultUiNaviId);
-
-        if (uiNavi == null )
-        {
-            if (upsertRequest.DefaultUiNaviId > 0)
-            {
-                navis.Add(
-                    new Models.Cards.Navi.Navi()
-                    {
-                        GuestNavId = upsertRequest.DefaultUiNaviId,
-                        GuestNavSettingFlag = true,
-                        BattleNavSettingFlag = false,
-                        GuestNavCostume = 0,
-                        GuestNavFamiliarity = 0,
-                        NewCostumeFlag = false,
-                    }
-                );
-            }
-        }
-        else
-        {
-            uiNavi.GuestNavSettingFlag = true;
-        }
-        
-        var battleNavi = navis.FirstOrDefault(navi => navi.GuestNavId == upsertRequest.DefaultBattleNaviId);
-        
-        if (battleNavi == null)
-        {
-            if (upsertRequest.DefaultBattleNaviId > 0)
-            {
-                navis.Add(
-                    new Models.Cards.Navi.Navi()
-                    {
-                        GuestNavId = upsertRequest.DefaultBattleNaviId,
-                        GuestNavSettingFlag = false,
-                        BattleNavSettingFlag = true,
-                        GuestNavCostume = 0,
-                        GuestNavFamiliarity = 0,
-                        NewCostumeFlag = false,
-                    }
-                );
-            }
-        }
-        else
-        {
-            battleNavi.BattleNavSettingFlag = true;
-        }
-
-        var naviSetting = _context.NaviSettingDbSet
-            .First(x => x.CardProfile == cardProfile);
-
+        var naviSetting = cardProfile.NaviSetting;
         naviSetting.BattleNavAdviseFlag = upsertRequest.BattleNavAdviseFlag;
         naviSetting.BattleNavNotifyFlag = upsertRequest.BattleNavNotifyFlag;
+
+        var selectedId = upsertRequest.DefaultUiNaviId;
+        var selected = selectedId == 0 ? null : navis.FirstOrDefault(n => n.GuestNavId == selectedId);
+        if (selectedId != 0 && selected == null)
+        {
+            selected = new Models.Cards.Navi.Navi { GuestNavId = selectedId };
+            navis.Add(selected);
+        }
+
+        foreach (var navi in navis)
+            navi.GuestNavSettingFlag = navi == selected;
+
+        if (selected != null && upsertRequest.DefaultBattleNaviId is uint battleId)
+            selected.BattleNavSettingFlag = battleId == selectedId;
 
         _context.SaveChanges();
 
